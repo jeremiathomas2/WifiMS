@@ -1,0 +1,2424 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>OnLink Net — WiFi Subscription Management System</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet"/>
+<style>
+/* ============================================================
+   CSS CUSTOM PROPERTIES — THEME SYSTEM
+============================================================ */
+:root {
+  /* Brand */
+  --brand-primary: #3b82f6;
+  --brand-secondary: #06b6d4;
+  --brand-accent: #8b5cf6;
+
+  /* Sidebar */
+  --sidebar-bg: #0f172a;
+  --sidebar-text: #94a3b8;
+  --sidebar-active-bg: rgba(59,130,246,0.15);
+  --sidebar-active-text: #3b82f6;
+  --sidebar-hover-bg: rgba(255,255,255,0.05);
+  --sidebar-border: rgba(255,255,255,0.07);
+  --sidebar-width: 260px;
+
+  /* Header */
+  --header-bg: #0f172a;
+  --header-text: #f1f5f9;
+  --header-border: rgba(255,255,255,0.08);
+  --header-h: 64px;
+
+  /* Footer */
+  --footer-bg: #0f172a;
+  --footer-text: #64748b;
+  --footer-border: rgba(255,255,255,0.07);
+
+  /* Page */
+  --page-bg: #0d1117;
+  --card-bg: #161b27;
+  --card-border: rgba(255,255,255,0.07);
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --input-bg: #1e2535;
+  --input-border: rgba(255,255,255,0.1);
+  --divider: rgba(255,255,255,0.07);
+
+  /* Status */
+  --green: #22c55e;
+  --yellow: #f59e0b;
+  --red: #ef4444;
+  --blue: #3b82f6;
+
+  /* Transitions */
+  --t-fast: 0.15s ease;
+  --t-med: 0.25s ease;
+  --t-slow: 0.4s cubic-bezier(0.16,1,0.3,1);
+
+  /* Radius */
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 20px;
+  --r-full: 9999px;
+}
+
+/* LIGHT THEME */
+[data-theme="light"] {
+  --sidebar-bg: #1e3a5f;
+  --sidebar-text: #bfdbfe;
+  --sidebar-active-bg: rgba(255,255,255,0.15);
+  --sidebar-active-text: #ffffff;
+  --sidebar-hover-bg: rgba(255,255,255,0.08);
+  --sidebar-border: rgba(255,255,255,0.1);
+
+  --header-bg: #ffffff;
+  --header-text: #0f172a;
+  --header-border: #e2e8f0;
+
+  --footer-bg: #f8fafc;
+  --footer-text: #94a3b8;
+  --footer-border: #e2e8f0;
+
+  --page-bg: #f1f5f9;
+  --card-bg: #ffffff;
+  --card-border: #e2e8f0;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #94a3b8;
+  --input-bg: #f8fafc;
+  --input-border: #cbd5e1;
+  --divider: #e2e8f0;
+}
+
+/* ============================================================
+   RESET
+============================================================ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{
+  font-family:'Inter',sans-serif;
+  background:var(--page-bg);
+  color:var(--text-primary);
+  font-size:14px;
+  line-height:1.6;
+  min-height:100vh;
+  transition: background var(--t-med), color var(--t-med);
+  overflow-x:hidden;
+}
+a{text-decoration:none;color:inherit;}
+ul{list-style:none;}
+button{cursor:pointer;border:none;background:none;font-family:inherit;}
+input,select,textarea{font-family:inherit;}
+img{max-width:100%;}
+
+/* ============================================================
+   LAYOUT SHELL
+============================================================ */
+.app-shell{display:flex;min-height:100vh;}
+
+/* ============================================================
+   SIDEBAR
+============================================================ */
+.sidebar{
+  position:fixed;top:0;left:0;height:100vh;
+  width:var(--sidebar-width);
+  background:var(--sidebar-bg);
+  border-right:1px solid var(--sidebar-border);
+  display:flex;flex-direction:column;
+  z-index:900;
+  transform:translateX(0);
+  transition:transform var(--t-slow), width var(--t-slow), background var(--t-med);
+  overflow:hidden;
+}
+.sidebar.collapsed{width:68px;}
+.sidebar.mobile-hidden{transform:translateX(-100%);}
+
+/* Logo */
+.sidebar-logo{
+  display:flex;align-items:center;gap:12px;
+  padding:0 18px;height:var(--header-h);
+  border-bottom:1px solid var(--sidebar-border);
+  flex-shrink:0;
+  overflow:hidden;
+}
+.sidebar-logo .logo-icon{
+  width:36px;height:36px;border-radius:var(--r-md);
+  background:linear-gradient(135deg,var(--brand-primary),var(--brand-secondary));
+  display:flex;align-items:center;justify-content:center;
+  color:#fff;font-size:16px;flex-shrink:0;
+  box-shadow:0 0 20px rgba(59,130,246,0.4);
+}
+.sidebar-logo .logo-text{
+  display:flex;flex-direction:column;
+  transition:opacity var(--t-med), transform var(--t-med);
+  white-space:nowrap;
+}
+.sidebar.collapsed .logo-text{opacity:0;transform:translateX(-10px);pointer-events:none;}
+.logo-name{font-size:15px;font-weight:700;color:var(--text-primary);letter-spacing:-0.3px;}
+.logo-tagline{font-size:10px;color:var(--text-muted);font-weight:500;letter-spacing:0.5px;text-transform:uppercase;}
+
+/* Nav */
+.sidebar-nav{flex:1;overflow-y:auto;overflow-x:hidden;padding:12px 0;}
+.sidebar-nav::-webkit-scrollbar{width:4px;}
+.sidebar-nav::-webkit-scrollbar-track{background:transparent;}
+.sidebar-nav::-webkit-scrollbar-thumb{background:var(--sidebar-border);border-radius:4px;}
+
+.nav-section{margin-bottom:4px;}
+.nav-section-label{
+  font-size:10px;font-weight:600;letter-spacing:1.2px;
+  text-transform:uppercase;color:var(--text-muted);
+  padding:12px 20px 4px;
+  white-space:nowrap;overflow:hidden;
+  transition:opacity var(--t-med);
+}
+.sidebar.collapsed .nav-section-label{opacity:0;}
+
+/* Nav Item */
+.nav-item{position:relative;}
+.nav-link{
+  display:flex;align-items:center;gap:12px;
+  padding:9px 14px 9px 18px;
+  border-radius:var(--r-sm);margin:1px 8px;
+  color:var(--sidebar-text);
+  cursor:pointer;
+  position:relative;
+  overflow:hidden;
+  transition:color var(--t-fast), background var(--t-fast);
+  white-space:nowrap;
+}
+.nav-link::before{
+  content:'';position:absolute;inset:0;
+  border-radius:var(--r-sm);
+  background:var(--sidebar-hover-bg);
+  opacity:0;
+  transition:opacity var(--t-fast);
+}
+.nav-link:hover::before{opacity:1;}
+.nav-link:hover{color:var(--text-primary);}
+.nav-link.active{
+  background:var(--sidebar-active-bg);
+  color:var(--sidebar-active-text);
+  font-weight:500;
+}
+.nav-link.active::after{
+  content:'';position:absolute;left:0;top:20%;bottom:20%;
+  width:3px;background:var(--sidebar-active-text);
+  border-radius:0 3px 3px 0;
+}
+.nav-link .nav-icon{
+  width:20px;height:20px;display:flex;align-items:center;justify-content:center;
+  font-size:14px;flex-shrink:0;
+  transition:transform var(--t-fast);
+}
+.nav-link:hover .nav-icon{transform:scale(1.1);}
+.nav-link .nav-label{
+  flex:1;font-size:13.5px;
+  transition:opacity var(--t-med), transform var(--t-med);
+}
+.sidebar.collapsed .nav-label{opacity:0;transform:translateX(-8px);}
+.nav-arrow{
+  font-size:10px;margin-left:auto;
+  transition:transform var(--t-med), opacity var(--t-med);
+}
+.sidebar.collapsed .nav-arrow{opacity:0;}
+.nav-item.open > .nav-link .nav-arrow{transform:rotate(90deg);}
+.nav-badge{
+  background:var(--brand-primary);color:#fff;
+  font-size:10px;font-weight:600;
+  padding:1px 6px;border-radius:var(--r-full);
+  margin-left:auto;flex-shrink:0;
+  transition:opacity var(--t-med);
+}
+.sidebar.collapsed .nav-badge{opacity:0;}
+
+/* Submenu */
+.submenu{
+  overflow:hidden;
+  max-height:0;
+  transition:max-height var(--t-slow);
+}
+.nav-item.open > .submenu{max-height:500px;}
+.submenu-item{
+  display:flex;align-items:center;gap:10px;
+  padding:7px 14px 7px 50px;
+  border-radius:var(--r-sm);margin:1px 8px;
+  color:var(--sidebar-text);
+  font-size:13px;
+  cursor:pointer;
+  position:relative;
+  transition:color var(--t-fast), background var(--t-fast), padding var(--t-med);
+}
+.submenu-item::before{
+  content:'';position:absolute;
+  left:30px;top:50%;transform:translateY(-50%);
+  width:5px;height:5px;border-radius:50%;
+  background:var(--sidebar-text);
+  transition:background var(--t-fast), transform var(--t-fast);
+}
+.submenu-item:hover{background:var(--sidebar-hover-bg);color:var(--text-primary);}
+.submenu-item:hover::before{background:var(--brand-primary);transform:translateY(-50%) scale(1.3);}
+.submenu-item.active{color:var(--sidebar-active-text);font-weight:500;}
+.submenu-item.active::before{background:var(--sidebar-active-text);}
+.sidebar.collapsed .submenu{max-height:0!important;}
+
+/* Sidebar Footer */
+.sidebar-footer{
+  padding:12px;border-top:1px solid var(--sidebar-border);
+  flex-shrink:0;
+}
+.sidebar-user{
+  display:flex;align-items:center;gap:10px;
+  padding:8px 8px;border-radius:var(--r-md);
+  cursor:pointer;
+  transition:background var(--t-fast);
+  overflow:hidden;
+}
+.sidebar-user:hover{background:var(--sidebar-hover-bg);}
+.user-avatar{
+  width:34px;height:34px;border-radius:var(--r-full);
+  background:linear-gradient(135deg,var(--brand-primary),var(--brand-accent));
+  display:flex;align-items:center;justify-content:center;
+  color:#fff;font-size:13px;font-weight:600;flex-shrink:0;
+}
+.user-info{
+  flex:1;min-width:0;
+  transition:opacity var(--t-med);
+}
+.sidebar.collapsed .user-info{opacity:0;}
+.user-name{font-size:13px;font-weight:600;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.user-role{font-size:11px;color:var(--text-muted);}
+.user-menu-btn{color:var(--text-muted);font-size:12px;transition:opacity var(--t-med);}
+.sidebar.collapsed .user-menu-btn{opacity:0;}
+
+/* Tooltip for collapsed sidebar */
+.sidebar.collapsed .nav-link{position:relative;}
+.sidebar.collapsed .nav-link:hover::after{
+  content:attr(data-tooltip);
+  position:absolute;left:calc(100% + 12px);top:50%;
+  transform:translateY(-50%);
+  background:#1e293b;color:#f1f5f9;
+  font-size:12px;font-weight:500;
+  padding:5px 10px;border-radius:var(--r-sm);
+  white-space:nowrap;pointer-events:none;
+  box-shadow:0 4px 16px rgba(0,0,0,0.4);
+  z-index:1000;
+  border:1px solid rgba(255,255,255,0.1);
+}
+
+/* ============================================================
+   HEADER
+============================================================ */
+.header{
+  position:fixed;top:0;right:0;
+  left:var(--sidebar-width);
+  height:var(--header-h);
+  background:var(--header-bg);
+  border-bottom:1px solid var(--header-border);
+  display:flex;align-items:center;
+  padding:0 24px;gap:16px;
+  z-index:800;
+  transition:left var(--t-slow), background var(--t-med), border-color var(--t-med);
+}
+.sidebar.collapsed ~ .main-content .header,
+.sidebar.collapsed ~ * .header{left:68px;}
+.header-toggle{
+  width:36px;height:36px;display:flex;align-items:center;justify-content:center;
+  border-radius:var(--r-sm);
+  color:var(--header-text);
+  transition:background var(--t-fast);
+}
+.header-toggle:hover{background:var(--sidebar-hover-bg);}
+.header-breadcrumb{
+  display:flex;align-items:center;gap:6px;
+  font-size:13px;color:var(--text-muted);
+  flex:1;
+}
+.header-breadcrumb .current{color:var(--text-primary);font-weight:500;}
+.breadcrumb-sep{font-size:11px;}
+
+/* Search */
+.header-search{
+  position:relative;
+  flex:1;max-width:320px;
+}
+.header-search input{
+  width:100%;padding:8px 14px 8px 36px;
+  background:var(--input-bg);
+  border:1px solid var(--input-border);
+  border-radius:var(--r-full);
+  color:var(--text-primary);
+  font-size:13px;
+  transition:border-color var(--t-fast), box-shadow var(--t-fast);
+  outline:none;
+}
+.header-search input::placeholder{color:var(--text-muted);}
+.header-search input:focus{border-color:var(--brand-primary);box-shadow:0 0 0 3px rgba(59,130,246,0.15);}
+.header-search i{
+  position:absolute;left:12px;top:50%;transform:translateY(-50%);
+  color:var(--text-muted);font-size:13px;
+}
+
+/* Header actions */
+.header-actions{display:flex;align-items:center;gap:6px;}
+.h-btn{
+  width:36px;height:36px;
+  display:flex;align-items:center;justify-content:center;
+  border-radius:var(--r-sm);
+  color:var(--header-text);
+  position:relative;
+  transition:background var(--t-fast), transform var(--t-fast);
+}
+.h-btn:hover{background:var(--sidebar-hover-bg);transform:scale(1.05);}
+.h-btn .badge{
+  position:absolute;top:4px;right:4px;
+  width:8px;height:8px;border-radius:50%;
+  background:var(--red);
+  border:2px solid var(--header-bg);
+}
+
+/* Theme toggle */
+.theme-toggle{
+  width:56px;height:28px;
+  background:var(--input-bg);
+  border:1px solid var(--input-border);
+  border-radius:var(--r-full);
+  position:relative;
+  cursor:pointer;
+  transition:background var(--t-fast);
+}
+.theme-toggle::after{
+  content:'';position:absolute;
+  top:3px;left:3px;
+  width:20px;height:20px;
+  border-radius:50%;
+  background:var(--brand-primary);
+  transition:transform var(--t-med);
+  display:flex;align-items:center;justify-content:center;
+}
+[data-theme="light"] .theme-toggle::after{transform:translateX(28px);}
+.theme-toggle-icon{
+  position:absolute;top:50%;
+  transform:translateY(-50%);
+  font-size:11px;pointer-events:none;
+}
+.theme-toggle-icon.moon{left:6px;color:var(--text-muted);}
+.theme-toggle-icon.sun{right:6px;color:var(--text-muted);}
+
+/* ============================================================
+   MAIN CONTENT
+============================================================ */
+.main-content{
+  margin-left:var(--sidebar-width);
+  padding-top:var(--header-h);
+  min-height:100vh;
+  display:flex;flex-direction:column;
+  transition:margin-left var(--t-slow);
+}
+.sidebar.collapsed ~ .main-content{margin-left:68px;}
+.page-content{flex:1;padding:28px 28px 0;}
+
+/* Page header */
+.page-header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:24px;
+  flex-wrap:wrap;gap:12px;
+}
+.page-title{font-size:22px;font-weight:700;letter-spacing:-0.4px;}
+.page-subtitle{font-size:13px;color:var(--text-muted);margin-top:2px;}
+.page-actions{display:flex;align-items:center;gap:8px;}
+
+/* ============================================================
+   CARDS
+============================================================ */
+.card{
+  background:var(--card-bg);
+  border:1px solid var(--card-border);
+  border-radius:var(--r-lg);
+  padding:20px;
+  transition:border-color var(--t-fast), box-shadow var(--t-fast), background var(--t-med);
+}
+.card:hover{border-color:rgba(59,130,246,0.25);box-shadow:0 4px 24px rgba(0,0,0,0.15);}
+.card-title{font-size:14px;font-weight:600;color:var(--text-primary);margin-bottom:4px;}
+.card-subtitle{font-size:12px;color:var(--text-muted);}
+.card-header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:16px;
+}
+
+/* ============================================================
+   STAT CARDS
+============================================================ */
+.stats-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  gap:16px;
+  margin-bottom:24px;
+}
+.stat-card{
+  background:var(--card-bg);
+  border:1px solid var(--card-border);
+  border-radius:var(--r-lg);
+  padding:20px;
+  position:relative;
+  overflow:hidden;
+  cursor:default;
+  transition:transform var(--t-fast), box-shadow var(--t-fast), border-color var(--t-fast);
+}
+.stat-card::before{
+  content:'';position:absolute;
+  top:0;right:0;
+  width:80px;height:80px;
+  border-radius:0 var(--r-lg) 0 80px;
+  opacity:0.08;
+  transition:opacity var(--t-fast);
+}
+.stat-card:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(0,0,0,0.2);}
+.stat-card:hover::before{opacity:0.15;}
+.stat-card.blue::before{background:var(--blue);}
+.stat-card.green::before{background:var(--green);}
+.stat-card.yellow::before{background:var(--yellow);}
+.stat-card.purple::before{background:var(--brand-accent);}
+.stat-label{font-size:12px;color:var(--text-muted);font-weight:500;margin-bottom:8px;letter-spacing:0.2px;}
+.stat-value{font-size:28px;font-weight:700;letter-spacing:-1px;line-height:1;}
+.stat-change{
+  font-size:12px;margin-top:8px;
+  display:flex;align-items:center;gap:4px;
+}
+.stat-change.up{color:var(--green);}
+.stat-change.down{color:var(--red);}
+.stat-icon{
+  position:absolute;top:18px;right:18px;
+  width:36px;height:36px;border-radius:var(--r-md);
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;
+}
+.stat-icon.blue{background:rgba(59,130,246,0.15);color:var(--blue);}
+.stat-icon.green{background:rgba(34,197,94,0.15);color:var(--green);}
+.stat-icon.yellow{background:rgba(245,158,11,0.15);color:var(--yellow);}
+.stat-icon.purple{background:rgba(139,92,246,0.15);color:var(--brand-accent);}
+
+/* ============================================================
+   TABLES
+============================================================ */
+.table-wrapper{
+  overflow-x:auto;
+  border-radius:var(--r-lg);
+  border:1px solid var(--card-border);
+}
+table{width:100%;border-collapse:collapse;}
+thead tr{background:var(--input-bg);}
+th{
+  padding:11px 16px;text-align:left;
+  font-size:11px;font-weight:600;
+  color:var(--text-muted);
+  text-transform:uppercase;letter-spacing:0.6px;
+  white-space:nowrap;
+  border-bottom:1px solid var(--divider);
+}
+td{
+  padding:12px 16px;font-size:13.5px;
+  border-bottom:1px solid var(--divider);
+  color:var(--text-primary);
+}
+tbody tr{
+  background:var(--card-bg);
+  transition:background var(--t-fast);
+}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:hover{background:var(--sidebar-hover-bg);}
+.table-avatar{
+  display:flex;align-items:center;gap:10px;
+}
+.avatar-sm{
+  width:30px;height:30px;border-radius:50%;
+  background:linear-gradient(135deg,var(--brand-primary),var(--brand-accent));
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:600;color:#fff;flex-shrink:0;
+}
+
+/* ============================================================
+   BADGES / PILLS
+============================================================ */
+.badge{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:3px 9px;border-radius:var(--r-full);
+  font-size:11px;font-weight:600;letter-spacing:0.2px;
+}
+.badge-green{background:rgba(34,197,94,0.15);color:#22c55e;}
+.badge-red{background:rgba(239,68,68,0.15);color:#ef4444;}
+.badge-yellow{background:rgba(245,158,11,0.15);color:#f59e0b;}
+.badge-blue{background:rgba(59,130,246,0.15);color:#3b82f6;}
+.badge-purple{background:rgba(139,92,246,0.15);color:#8b5cf6;}
+.badge-gray{background:rgba(148,163,184,0.15);color:#94a3b8;}
+
+/* ============================================================
+   BUTTONS
+============================================================ */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:8px 16px;border-radius:var(--r-sm);
+  font-size:13px;font-weight:500;
+  cursor:pointer;border:1px solid transparent;
+  transition:all var(--t-fast);
+  white-space:nowrap;
+}
+.btn:hover{transform:translateY(-1px);}
+.btn:active{transform:translateY(0);}
+.btn-primary{
+  background:var(--brand-primary);color:#fff;
+  box-shadow:0 2px 10px rgba(59,130,246,0.35);
+}
+.btn-primary:hover{background:#2563eb;box-shadow:0 4px 16px rgba(59,130,246,0.5);}
+.btn-secondary{
+  background:var(--input-bg);color:var(--text-primary);
+  border-color:var(--input-border);
+}
+.btn-secondary:hover{border-color:var(--brand-primary);color:var(--brand-primary);}
+.btn-danger{background:rgba(239,68,68,0.15);color:#ef4444;border-color:rgba(239,68,68,0.25);}
+.btn-danger:hover{background:rgba(239,68,68,0.25);}
+.btn-sm{padding:5px 12px;font-size:12px;}
+.btn-icon{width:34px;height:34px;padding:0;border-radius:var(--r-sm);}
+
+/* ============================================================
+   FORMS
+============================================================ */
+.form-group{margin-bottom:16px;}
+.form-label{
+  display:block;font-size:12px;font-weight:600;
+  color:var(--text-secondary);margin-bottom:6px;
+  letter-spacing:0.2px;
+}
+.form-control{
+  width:100%;
+  padding:9px 13px;
+  background:var(--input-bg);
+  border:1px solid var(--input-border);
+  border-radius:var(--r-sm);
+  color:var(--text-primary);
+  font-size:13.5px;
+  outline:none;
+  transition:border-color var(--t-fast), box-shadow var(--t-fast);
+}
+.form-control:focus{border-color:var(--brand-primary);box-shadow:0 0 0 3px rgba(59,130,246,0.12);}
+.form-control::placeholder{color:var(--text-muted);}
+select.form-control{cursor:pointer;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+@media(max-width:600px){.form-row{grid-template-columns:1fr;}}
+
+/* ============================================================
+   TABS
+============================================================ */
+.tabs{
+  display:flex;align-items:center;gap:2px;
+  border-bottom:1px solid var(--divider);
+  margin-bottom:20px;
+  overflow-x:auto;
+}
+.tab{
+  padding:10px 16px;font-size:13px;font-weight:500;
+  color:var(--text-muted);cursor:pointer;
+  border-bottom:2px solid transparent;
+  white-space:nowrap;
+  transition:color var(--t-fast), border-color var(--t-fast);
+  margin-bottom:-1px;
+}
+.tab:hover{color:var(--text-primary);}
+.tab.active{color:var(--brand-primary);border-color:var(--brand-primary);}
+
+/* ============================================================
+   PROGRESS BARS
+============================================================ */
+.progress-bar{
+  height:6px;background:var(--input-bg);
+  border-radius:var(--r-full);overflow:hidden;
+}
+.progress-fill{
+  height:100%;border-radius:var(--r-full);
+  transition:width 0.6s cubic-bezier(0.16,1,0.3,1);
+}
+.progress-blue{background:linear-gradient(90deg,var(--brand-primary),var(--brand-secondary));}
+.progress-green{background:linear-gradient(90deg,#22c55e,#4ade80);}
+.progress-yellow{background:linear-gradient(90deg,#f59e0b,#fbbf24);}
+.progress-red{background:linear-gradient(90deg,#ef4444,#f87171);}
+
+/* ============================================================
+   CHART PLACEHOLDER
+============================================================ */
+.chart-area{
+  width:100%;height:180px;
+  background:var(--input-bg);
+  border-radius:var(--r-md);
+  display:flex;align-items:center;justify-content:center;
+  position:relative;overflow:hidden;
+}
+.chart-bars{
+  display:flex;align-items:flex-end;gap:8px;
+  padding:16px;width:100%;height:100%;
+}
+.chart-bar{
+  flex:1;border-radius:3px 3px 0 0;
+  min-width:16px;
+  background:linear-gradient(180deg,var(--brand-primary),var(--brand-secondary));
+  opacity:0.7;
+  transition:opacity var(--t-fast), height 0.5s ease;
+  cursor:pointer;
+}
+.chart-bar:hover{opacity:1;}
+
+/* Mini sparkline */
+.sparkline{
+  width:100%;height:40px;
+  background:transparent;
+  position:relative;
+}
+.sparkline svg{width:100%;height:100%;}
+
+/* ============================================================
+   MODAL
+============================================================ */
+.modal-overlay{
+  position:fixed;inset:0;
+  background:rgba(0,0,0,0.6);
+  backdrop-filter:blur(4px);
+  z-index:1000;
+  display:none;
+  align-items:center;justify-content:center;
+  padding:20px;
+}
+.modal-overlay.open{display:flex;}
+.modal{
+  background:var(--card-bg);
+  border:1px solid var(--card-border);
+  border-radius:var(--r-xl);
+  width:100%;max-width:560px;
+  max-height:90vh;overflow-y:auto;
+  animation:modalIn 0.25s cubic-bezier(0.16,1,0.3,1);
+}
+@keyframes modalIn{from{opacity:0;transform:scale(0.95) translateY(10px);}to{opacity:1;transform:scale(1) translateY(0);}}
+.modal-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:20px 24px;border-bottom:1px solid var(--divider);
+}
+.modal-title{font-size:16px;font-weight:600;}
+.modal-close{
+  width:30px;height:30px;border-radius:var(--r-sm);
+  display:flex;align-items:center;justify-content:center;
+  color:var(--text-muted);
+  transition:background var(--t-fast), color var(--t-fast);
+}
+.modal-close:hover{background:var(--input-bg);color:var(--text-primary);}
+.modal-body{padding:24px;}
+.modal-footer{
+  display:flex;align-items:center;justify-content:flex-end;gap:8px;
+  padding:16px 24px;border-top:1px solid var(--divider);
+}
+
+/* ============================================================
+   DROPDOWN
+============================================================ */
+.dropdown{position:relative;display:inline-block;}
+.dropdown-menu{
+  position:absolute;top:calc(100% + 8px);right:0;
+  background:var(--card-bg);
+  border:1px solid var(--card-border);
+  border-radius:var(--r-lg);
+  padding:6px;min-width:180px;
+  box-shadow:0 8px 32px rgba(0,0,0,0.3);
+  z-index:200;
+  opacity:0;pointer-events:none;transform:translateY(-6px);
+  transition:opacity var(--t-fast), transform var(--t-fast);
+}
+.dropdown.open .dropdown-menu{opacity:1;pointer-events:all;transform:translateY(0);}
+.dropdown-item{
+  display:flex;align-items:center;gap:8px;
+  padding:8px 12px;border-radius:var(--r-sm);
+  font-size:13px;color:var(--text-secondary);
+  cursor:pointer;
+  transition:background var(--t-fast), color var(--t-fast);
+}
+.dropdown-item:hover{background:var(--sidebar-hover-bg);color:var(--text-primary);}
+.dropdown-item.danger:hover{background:rgba(239,68,68,0.1);color:#ef4444;}
+.dropdown-divider{height:1px;background:var(--divider);margin:4px 0;}
+
+/* ============================================================
+   NOTIFICATIONS PANEL
+============================================================ */
+.notif-panel{
+  position:fixed;top:var(--header-h);right:0;
+  width:340px;height:calc(100vh - var(--header-h));
+  background:var(--card-bg);
+  border-left:1px solid var(--card-border);
+  z-index:750;
+  transform:translateX(100%);
+  transition:transform var(--t-slow);
+  display:flex;flex-direction:column;
+}
+.notif-panel.open{transform:translateX(0);}
+.notif-header{
+  padding:16px 20px;border-bottom:1px solid var(--divider);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.notif-header h3{font-size:14px;font-weight:600;}
+.notif-list{flex:1;overflow-y:auto;padding:8px;}
+.notif-item{
+  display:flex;gap:12px;padding:12px;
+  border-radius:var(--r-md);
+  cursor:pointer;
+  transition:background var(--t-fast);
+  margin-bottom:2px;
+}
+.notif-item:hover{background:var(--sidebar-hover-bg);}
+.notif-item.unread{background:rgba(59,130,246,0.06);}
+.notif-dot{
+  width:8px;height:8px;border-radius:50%;
+  flex-shrink:0;margin-top:5px;
+}
+.notif-text{font-size:13px;color:var(--text-secondary);line-height:1.5;}
+.notif-time{font-size:11px;color:var(--text-muted);margin-top:3px;}
+
+/* ============================================================
+   SETTINGS PANEL
+============================================================ */
+.settings-panel{
+  position:fixed;top:0;right:0;
+  width:320px;height:100vh;
+  background:var(--card-bg);
+  border-left:1px solid var(--card-border);
+  z-index:960;
+  transform:translateX(100%);
+  transition:transform var(--t-slow);
+  display:flex;flex-direction:column;
+  overflow-y:auto;
+}
+.settings-panel.open{transform:translateX(0);}
+.settings-overlay{
+  position:fixed;inset:0;z-index:959;
+  background:rgba(0,0,0,0.4);
+  display:none;
+}
+.settings-overlay.open{display:block;}
+.settings-panel-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:20px 20px 16px;
+  border-bottom:1px solid var(--divider);
+}
+.settings-panel-header h3{font-size:15px;font-weight:600;}
+.settings-section{padding:16px 20px;border-bottom:1px solid var(--divider);}
+.settings-section h4{font-size:11px;font-weight:600;letter-spacing:0.8px;text-transform:uppercase;color:var(--text-muted);margin-bottom:12px;}
+.color-swatches{display:flex;flex-wrap:wrap;gap:8px;}
+.swatch{
+  width:28px;height:28px;border-radius:50%;cursor:pointer;
+  border:2px solid transparent;
+  transition:transform var(--t-fast), border-color var(--t-fast);
+}
+.swatch:hover{transform:scale(1.15);}
+.swatch.active{border-color:var(--text-primary);}
+.settings-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:8px 0;
+}
+.settings-row label{font-size:13px;color:var(--text-secondary);}
+.toggle-switch{
+  width:42px;height:22px;
+  background:var(--input-bg);border:1px solid var(--input-border);
+  border-radius:var(--r-full);
+  position:relative;cursor:pointer;
+  transition:background var(--t-fast);
+}
+.toggle-switch.on{background:var(--brand-primary);border-color:var(--brand-primary);}
+.toggle-switch::after{
+  content:'';position:absolute;
+  top:2px;left:2px;
+  width:16px;height:16px;border-radius:50%;
+  background:#fff;
+  transition:transform var(--t-med);
+}
+.toggle-switch.on::after{transform:translateX(20px);}
+
+/* ============================================================
+   FOOTER
+============================================================ */
+.footer{
+  background:var(--footer-bg);
+  border-top:1px solid var(--footer-border);
+  padding:14px 28px;
+  display:flex;align-items:center;justify-content:space-between;
+  margin-top:28px;
+  transition:background var(--t-med);
+}
+.footer-text{font-size:12px;color:var(--footer-text);}
+.footer-links{display:flex;gap:16px;}
+.footer-links a{font-size:12px;color:var(--footer-text);transition:color var(--t-fast);}
+.footer-links a:hover{color:var(--brand-primary);}
+
+/* ============================================================
+   DEVICE GRID (MIKROTIK)
+============================================================ */
+.device-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+  gap:16px;
+}
+.device-card{
+  background:var(--card-bg);
+  border:1px solid var(--card-border);
+  border-radius:var(--r-lg);
+  padding:18px;
+  transition:all var(--t-fast);
+  position:relative;overflow:hidden;
+}
+.device-card:hover{border-color:rgba(59,130,246,0.3);transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,0.15);}
+.device-status-dot{
+  width:8px;height:8px;border-radius:50%;
+  display:inline-block;margin-right:6px;
+}
+.device-status-dot.online{background:var(--green);box-shadow:0 0 6px var(--green);}
+.device-status-dot.offline{background:var(--red);}
+.device-status-dot.warning{background:var(--yellow);}
+.device-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px;}
+.device-name{font-size:14px;font-weight:600;margin-bottom:2px;}
+.device-ip{font-size:12px;color:var(--text-muted);font-family:'JetBrains Mono',monospace;}
+.device-metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;}
+.device-metric-item{background:var(--input-bg);border-radius:var(--r-sm);padding:10px;}
+.device-metric-label{font-size:10px;color:var(--text-muted);font-weight:500;margin-bottom:4px;}
+.device-metric-val{font-size:16px;font-weight:700;}
+.device-actions{display:flex;gap:6px;margin-top:14px;}
+
+/* ============================================================
+   PLAN CARDS
+============================================================ */
+.plan-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;}
+.plan-card{
+  background:var(--card-bg);border:1px solid var(--card-border);
+  border-radius:var(--r-lg);padding:20px;
+  text-align:center;
+  transition:all var(--t-fast);
+  position:relative;overflow:hidden;
+}
+.plan-card:hover{border-color:var(--brand-primary);transform:translateY(-3px);box-shadow:0 8px 32px rgba(59,130,246,0.2);}
+.plan-card.featured{border-color:var(--brand-primary);background:linear-gradient(135deg,rgba(59,130,246,0.08),rgba(6,182,212,0.05));}
+.plan-badge-top{
+  position:absolute;top:12px;right:12px;
+  background:var(--brand-primary);color:#fff;
+  font-size:10px;font-weight:700;
+  padding:2px 8px;border-radius:var(--r-full);
+}
+.plan-name{font-size:13px;font-weight:600;color:var(--text-muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.5px;}
+.plan-price{font-size:30px;font-weight:800;letter-spacing:-1px;margin-bottom:4px;}
+.plan-currency{font-size:14px;font-weight:500;color:var(--text-muted);vertical-align:super;}
+.plan-duration{font-size:13px;color:var(--text-muted);margin-bottom:16px;}
+.plan-features{text-align:left;margin-bottom:16px;}
+.plan-feature{
+  display:flex;align-items:center;gap:8px;
+  font-size:13px;color:var(--text-secondary);
+  padding:5px 0;
+}
+.plan-feature i{color:var(--green);font-size:11px;}
+
+/* ============================================================
+   NETWORK TOPOLOGY (ASCII-style visual)
+============================================================ */
+.topology-card{
+  background:var(--card-bg);border:1px solid var(--card-border);
+  border-radius:var(--r-lg);padding:24px;
+  font-family:'JetBrains Mono',monospace;
+  font-size:12px;color:var(--text-muted);
+  overflow-x:auto;
+}
+.topology-node{
+  display:inline-flex;align-items:center;justify-content:center;
+  padding:6px 14px;border-radius:var(--r-md);
+  font-size:12px;font-weight:600;
+  border:1px solid;
+  font-family:'Inter',sans-serif;
+}
+.topology-node.gateway{background:rgba(59,130,246,0.15);border-color:rgba(59,130,246,0.4);color:var(--blue);}
+.topology-node.router{background:rgba(6,182,212,0.15);border-color:rgba(6,182,212,0.4);color:var(--brand-secondary);}
+.topology-node.server{background:rgba(139,92,246,0.15);border-color:rgba(139,92,246,0.4);color:var(--brand-accent);}
+.topology-node.client{background:rgba(34,197,94,0.15);border-color:rgba(34,197,94,0.4);color:var(--green);}
+.topology-connector{color:var(--text-muted);font-size:14px;padding:0 4px;}
+
+/* ============================================================
+   PAGES (visibility)
+============================================================ */
+.page{display:none;}
+.page.active{display:block;}
+
+/* ============================================================
+   MOBILE OVERLAY
+============================================================ */
+.mobile-overlay{
+  display:none;
+  position:fixed;inset:0;z-index:899;
+  background:rgba(0,0,0,0.5);
+}
+.mobile-overlay.active{display:block;}
+
+/* ============================================================
+   MINI DONUT (CSS-only)
+============================================================ */
+.donut-wrap{position:relative;display:inline-flex;align-items:center;justify-content:center;}
+.donut{transform:rotate(-90deg);}
+.donut-label{position:absolute;font-size:13px;font-weight:700;}
+
+/* ============================================================
+   SCROLLBAR
+============================================================ */
+::-webkit-scrollbar{width:6px;height:6px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--divider);border-radius:4px;}
+::-webkit-scrollbar-thumb:hover{background:var(--text-muted);}
+
+/* ============================================================
+   UTILITY
+============================================================ */
+.flex{display:flex;}.flex-col{flex-direction:column;}
+.items-center{align-items:center;}.justify-between{justify-content:space-between;}
+.gap-8{gap:8px;}.gap-12{gap:12px;}.gap-16{gap:16px;}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;}
+.mb-4{margin-bottom:4px;}.mb-8{margin-bottom:8px;}.mb-12{margin-bottom:12px;}.mb-16{margin-bottom:16px;}.mb-20{margin-bottom:20px;}.mb-24{margin-bottom:24px;}
+.mt-4{margin-top:4px;}.mt-8{margin-top:8px;}.mt-12{margin-top:12px;}.mt-16{margin-top:16px;}
+.text-sm{font-size:12px;}.text-muted{color:var(--text-muted);}.text-secondary{color:var(--text-secondary);}
+.font-mono{font-family:'JetBrains Mono',monospace;}
+.fw-600{font-weight:600;}.fw-700{font-weight:700;}
+.w-full{width:100%;}
+.text-green{color:var(--green);}.text-red{color:var(--red);}.text-yellow{color:var(--yellow);}.text-blue{color:var(--blue);}
+.online-indicator{display:inline-flex;align-items:center;gap:5px;}
+.online-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(34,197,94,0.4);}50%{box-shadow:0 0 0 5px rgba(34,197,94,0);}}
+
+/* ============================================================
+   RESPONSIVE
+============================================================ */
+@media(max-width:900px){
+  .sidebar{transform:translateX(-100%);}
+  .sidebar.mobile-open{transform:translateX(0);}
+  .main-content,.sidebar.collapsed ~ .main-content{margin-left:0;}
+  .header,.sidebar.collapsed ~ .main-content .header{left:0;}
+  .grid-2,.grid-3{grid-template-columns:1fr;}
+  .page-content{padding:16px 16px 0;}
+  .footer{padding:12px 16px;}
+}
+@media(max-width:600px){
+  .stats-grid{grid-template-columns:1fr 1fr;}
+  .form-row{grid-template-columns:1fr;}
+  .header-search{display:none;}
+  .notif-panel,.settings-panel{width:100%;}
+}
+@media(max-width:400px){
+  .stats-grid{grid-template-columns:1fr;}
+}
+
+/* Animation helpers */
+.fade-in{animation:fadeIn 0.3s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+</style>
+</head>
+<body>
+
+<!-- ===== MOBILE OVERLAY ===== -->
+<div class="mobile-overlay" id="mobileOverlay" onclick="toggleMobileSidebar()"></div>
+
+<!-- ===== SETTINGS OVERLAY ===== -->
+<div class="settings-overlay" id="settingsOverlay" onclick="closeSettings()"></div>
+
+<!-- ===== SIDEBAR ===== -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon"><i class="fas fa-wifi"></i></div>
+    <div class="logo-text">
+      <span class="logo-name">OnLink Net</span>
+      <span class="logo-tagline">ISP Management</span>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav" id="sidebarNav">
+
+    <!-- Overview -->
+    <div class="nav-section">
+      <div class="nav-section-label">Overview</div>
+      <div class="nav-item">
+        <div class="nav-link active" data-page="dashboard" data-tooltip="Dashboard" onclick="navigate('dashboard',this)">
+          <span class="nav-icon"><i class="fas fa-chart-pie"></i></span>
+          <span class="nav-label">Dashboard</span>
+        </div>
+      </div>
+      <div class="nav-item">
+        <div class="nav-link" data-page="analytics" data-tooltip="Analytics" onclick="navigate('analytics',this)">
+          <span class="nav-icon"><i class="fas fa-chart-line"></i></span>
+          <span class="nav-label">Analytics</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Users -->
+    <div class="nav-section">
+      <div class="nav-section-label">Subscribers</div>
+      <div class="nav-item" id="ni-users">
+        <div class="nav-link" data-tooltip="Users" onclick="toggleSubmenu('ni-users',event)">
+          <span class="nav-icon"><i class="fas fa-users"></i></span>
+          <span class="nav-label">Users</span>
+          <span class="nav-badge">247</span>
+          <span class="nav-arrow"><i class="fas fa-chevron-right"></i></span>
+        </div>
+        <ul class="submenu">
+          <li class="submenu-item" data-page="users-all" onclick="navigate('users-all',this)">All Users</li>
+          <li class="submenu-item" data-page="users-active" onclick="navigate('users-active',this)">Active</li>
+          <li class="submenu-item" data-page="users-expired" onclick="navigate('users-expired',this)">Expired</li>
+          <li class="submenu-item" data-page="users-add" onclick="openModal('addUserModal')">Add New User</li>
+        </ul>
+      </div>
+      <div class="nav-item" id="ni-subs">
+        <div class="nav-link" data-tooltip="Subscriptions" onclick="toggleSubmenu('ni-subs',event)">
+          <span class="nav-icon"><i class="fas fa-id-card"></i></span>
+          <span class="nav-label">Subscriptions</span>
+          <span class="nav-arrow"><i class="fas fa-chevron-right"></i></span>
+        </div>
+        <ul class="submenu">
+          <li class="submenu-item" data-page="subs-all" onclick="navigate('subs-all',this)">All Plans</li>
+          <li class="submenu-item" data-page="plans" onclick="navigate('plans',this)">Manage Packages</li>
+          <li class="submenu-item" onclick="openModal('addPlanModal')">Create Package</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Billing -->
+    <div class="nav-section">
+      <div class="nav-section-label">Billing</div>
+      <div class="nav-item" id="ni-pay">
+        <div class="nav-link" data-tooltip="Payments" onclick="toggleSubmenu('ni-pay',event)">
+          <span class="nav-icon"><i class="fas fa-money-bill-wave"></i></span>
+          <span class="nav-label">Payments</span>
+          <span class="nav-arrow"><i class="fas fa-chevron-right"></i></span>
+        </div>
+        <ul class="submenu">
+          <li class="submenu-item" data-page="payments" onclick="navigate('payments',this)">Transactions</li>
+          <li class="submenu-item">Mobile Money</li>
+          <li class="submenu-item">Vouchers</li>
+          <li class="submenu-item">Refunds</li>
+        </ul>
+      </div>
+      <div class="nav-item">
+        <div class="nav-link" data-page="revenue" data-tooltip="Revenue" onclick="navigate('revenue',this)">
+          <span class="nav-icon"><i class="fas fa-hand-holding-usd"></i></span>
+          <span class="nav-label">Revenue</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Network -->
+    <div class="nav-section">
+      <div class="nav-section-label">Network</div>
+      <div class="nav-item" id="ni-devices">
+        <div class="nav-link" data-tooltip="MikroTik Devices" onclick="toggleSubmenu('ni-devices',event)">
+          <span class="nav-icon"><i class="fas fa-router"></i></span>
+          <span class="nav-label">MikroTik Devices</span>
+          <span class="nav-arrow"><i class="fas fa-chevron-right"></i></span>
+        </div>
+        <ul class="submenu">
+          <li class="submenu-item" data-page="devices" onclick="navigate('devices',this)">All Devices</li>
+          <li class="submenu-item" onclick="openModal('addDeviceModal')">Add Device</li>
+          <li class="submenu-item">Auto Discovery</li>
+          <li class="submenu-item">Firmware Updates</li>
+        </ul>
+      </div>
+      <div class="nav-item" id="ni-hotspot">
+        <div class="nav-link" data-tooltip="Hotspot" onclick="toggleSubmenu('ni-hotspot',event)">
+          <span class="nav-icon"><i class="fas fa-broadcast-tower"></i></span>
+          <span class="nav-label">Hotspot</span>
+          <span class="nav-arrow"><i class="fas fa-chevron-right"></i></span>
+        </div>
+        <ul class="submenu">
+          <li class="submenu-item">Hotspot Servers</li>
+          <li class="submenu-item">User Profiles</li>
+          <li class="submenu-item">Walled Garden</li>
+          <li class="submenu-item">Login Page</li>
+        </ul>
+      </div>
+      <div class="nav-item" id="ni-net">
+        <div class="nav-link" data-tooltip="Network Config" onclick="toggleSubmenu('ni-net',event)">
+          <span class="nav-icon"><i class="fas fa-network-wired"></i></span>
+          <span class="nav-label">Network Config</span>
+          <span class="nav-arrow"><i class="fas fa-chevron-right"></i></span>
+        </div>
+        <ul class="submenu">
+          <li class="submenu-item">Interfaces</li>
+          <li class="submenu-item">DHCP Server</li>
+          <li class="submenu-item">Firewall Rules</li>
+          <li class="submenu-item">Bandwidth Queues</li>
+          <li class="submenu-item">PPPoE</li>
+        </ul>
+      </div>
+      <div class="nav-item" id="ni-wireless">
+        <div class="nav-link" data-tooltip="Wireless" onclick="toggleSubmenu('ni-wireless',event)">
+          <span class="nav-icon"><i class="fas fa-wifi"></i></span>
+          <span class="nav-label">Wireless</span>
+          <span class="nav-arrow"><i class="fas fa-chevron-right"></i></span>
+        </div>
+        <ul class="submenu">
+          <li class="submenu-item">Access Points</li>
+          <li class="submenu-item">SSID Management</li>
+          <li class="submenu-item">Signal Monitor</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Branches -->
+    <div class="nav-section">
+      <div class="nav-section-label">Sites</div>
+      <div class="nav-item" id="ni-branches">
+        <div class="nav-link" data-tooltip="Branches" onclick="toggleSubmenu('ni-branches',event)">
+          <span class="nav-icon"><i class="fas fa-building"></i></span>
+          <span class="nav-label">Branches</span>
+          <span class="nav-arrow"><i class="fas fa-chevron-right"></i></span>
+        </div>
+        <ul class="submenu">
+          <li class="submenu-item" data-page="branches" onclick="navigate('branches',this)">All Branches</li>
+          <li class="submenu-item">Main Campus</li>
+          <li class="submenu-item">Hostel A</li>
+          <li class="submenu-item">Hostel B</li>
+          <li class="submenu-item" onclick="openModal('addBranchModal')">Add Branch</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- System -->
+    <div class="nav-section">
+      <div class="nav-section-label">System</div>
+      <div class="nav-item">
+        <div class="nav-link" data-page="reports" data-tooltip="Reports" onclick="navigate('reports',this)">
+          <span class="nav-icon"><i class="fas fa-file-chart-line"></i></span>
+          <span class="nav-label">Reports</span>
+        </div>
+      </div>
+      <div class="nav-item" id="ni-settings">
+        <div class="nav-link" data-tooltip="Settings" onclick="toggleSubmenu('ni-settings',event)">
+          <span class="nav-icon"><i class="fas fa-cog"></i></span>
+          <span class="nav-label">Settings</span>
+          <span class="nav-arrow"><i class="fas fa-chevron-right"></i></span>
+        </div>
+        <ul class="submenu">
+          <li class="submenu-item">General</li>
+          <li class="submenu-item">Integrations</li>
+          <li class="submenu-item">SMS Gateway</li>
+          <li class="submenu-item">Email Notifications</li>
+          <li class="submenu-item">Backup & Restore</li>
+          <li class="submenu-item" onclick="openSettings()">UI Customize</li>
+        </ul>
+      </div>
+      <div class="nav-item">
+        <div class="nav-link" data-tooltip="Logout">
+          <span class="nav-icon"><i class="fas fa-sign-out-alt"></i></span>
+          <span class="nav-label">Logout</span>
+        </div>
+      </div>
+    </div>
+
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="sidebar-user">
+      <div class="user-avatar">SA</div>
+      <div class="user-info">
+        <div class="user-name">Super Admin</div>
+        <div class="user-role">System Administrator</div>
+      </div>
+      <div class="user-menu-btn"><i class="fas fa-ellipsis-v"></i></div>
+    </div>
+  </div>
+</aside>
+
+<!-- ===== MAIN CONTENT ===== -->
+<div class="main-content" id="mainContent">
+
+  <!-- HEADER -->
+  <header class="header" id="header">
+    <button class="header-toggle" onclick="toggleSidebar()" title="Toggle Sidebar">
+      <i class="fas fa-bars" id="sidebarIcon"></i>
+    </button>
+    <div class="header-breadcrumb">
+      <span id="breadcrumbRoot">Dashboard</span>
+      <span class="breadcrumb-sep" id="breadcrumbSep" style="display:none"><i class="fas fa-chevron-right"></i></span>
+      <span class="current" id="breadcrumbCurrent"></span>
+    </div>
+    <div class="header-search">
+      <i class="fas fa-search"></i>
+      <input type="text" placeholder="Search users, devices, transactions…"/>
+    </div>
+    <div class="header-actions">
+      <div class="h-btn" onclick="toggleNotifications()" title="Notifications">
+        <i class="fas fa-bell"></i>
+        <span class="badge"></span>
+      </div>
+      <div class="h-btn" onclick="openSettings()" title="Customize UI">
+        <i class="fas fa-palette"></i>
+      </div>
+      <!-- Theme Toggle -->
+      <div class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
+        <span class="theme-toggle-icon moon"><i class="fas fa-moon"></i></span>
+        <span class="theme-toggle-icon sun"><i class="fas fa-sun"></i></span>
+      </div>
+      <div class="dropdown" id="userDropdown">
+        <div class="user-avatar" style="width:34px;height:34px;font-size:12px;cursor:pointer;" onclick="toggleDropdown('userDropdown')">SA</div>
+        <div class="dropdown-menu">
+          <div class="dropdown-item"><i class="fas fa-user"></i> Profile</div>
+          <div class="dropdown-item"><i class="fas fa-key"></i> Change Password</div>
+          <div class="dropdown-item"><i class="fas fa-cog"></i> Preferences</div>
+          <div class="dropdown-divider"></div>
+          <div class="dropdown-item danger"><i class="fas fa-sign-out-alt"></i> Logout</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- PAGE CONTENT -->
+  <div class="page-content">
+
+    <!-- ========== DASHBOARD PAGE ========== -->
+    <div class="page active fade-in" id="page-dashboard">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Dashboard</div>
+          <div class="page-subtitle">Welcome back, Super Admin — Here's what's happening today</div>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-secondary btn-sm"><i class="fas fa-download"></i> Export</button>
+          <button class="btn btn-primary btn-sm" onclick="openModal('addUserModal')"><i class="fas fa-plus"></i> New User</button>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-grid">
+        <div class="stat-card blue">
+          <div class="stat-icon blue"><i class="fas fa-users"></i></div>
+          <div class="stat-label">Total Subscribers</div>
+          <div class="stat-value">1,284</div>
+          <div class="stat-change up"><i class="fas fa-arrow-up"></i> 12.4% from last month</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-icon green"><i class="fas fa-wifi"></i></div>
+          <div class="stat-label">Active Sessions</div>
+          <div class="stat-value">347</div>
+          <div class="stat-change up"><i class="fas fa-arrow-up"></i> 8.1% today</div>
+        </div>
+        <div class="stat-card yellow">
+          <div class="stat-icon yellow"><i class="fas fa-money-bill-wave"></i></div>
+          <div class="stat-label">Revenue (This Month)</div>
+          <div class="stat-value"><span style="font-size:16px;font-weight:500">TZS</span> 2.4M</div>
+          <div class="stat-change up"><i class="fas fa-arrow-up"></i> 18.7% vs last month</div>
+        </div>
+        <div class="stat-card purple">
+          <div class="stat-icon purple"><i class="fas fa-router"></i></div>
+          <div class="stat-label">MikroTik Devices</div>
+          <div class="stat-value">10 <span style="font-size:14px;font-weight:400;color:var(--green)">Online</span></div>
+          <div class="stat-change up"><i class="fas fa-circle" style="font-size:6px"></i> All systems operational</div>
+        </div>
+      </div>
+
+      <!-- Charts + Tables row -->
+      <div class="grid-2 mb-24">
+        <!-- Revenue Chart -->
+        <div class="card">
+          <div class="card-header">
+            <div><div class="card-title">Revenue Overview</div><div class="card-subtitle">Monthly revenue — TZS</div></div>
+            <select class="form-control" style="width:auto;padding:5px 10px;font-size:12px;">
+              <option>Last 7 months</option><option>Last 12 months</option>
+            </select>
+          </div>
+          <div class="chart-area">
+            <div class="chart-bars" id="revenueChart"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;margin-top:10px;font-size:11px;color:var(--text-muted);">
+            <span>Dec</span><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span>
+          </div>
+        </div>
+
+        <!-- Active Users by Branch -->
+        <div class="card">
+          <div class="card-header">
+            <div><div class="card-title">Users by Branch</div><div class="card-subtitle">Current active sessions</div></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:14px;margin-top:4px;">
+            <div>
+              <div class="flex justify-between mb-4"><span style="font-size:13px;">Main Campus</span><span class="fw-600">350</span></div>
+              <div class="progress-bar"><div class="progress-fill progress-blue" style="width:72%"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between mb-4"><span style="font-size:13px;">Hostel A</span><span class="fw-600">120</span></div>
+              <div class="progress-bar"><div class="progress-fill progress-green" style="width:36%"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between mb-4"><span style="font-size:13px;">Hostel B</span><span class="fw-600">85</span></div>
+              <div class="progress-bar"><div class="progress-fill progress-yellow" style="width:24%"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between mb-4"><span style="font-size:13px;">Town Office</span><span class="fw-600">42</span></div>
+              <div class="progress-bar"><div class="progress-fill progress-red" style="width:12%"></div></div>
+            </div>
+          </div>
+          <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--divider);display:flex;justify-content:space-between;align-items:center;">
+            <span class="text-sm text-muted">Total across all branches</span>
+            <span class="fw-700">597 active</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Device Health -->
+      <div class="card mb-24">
+        <div class="card-header">
+          <div><div class="card-title">Device Health Overview</div><div class="card-subtitle">All MikroTik routers status</div></div>
+          <button class="btn btn-secondary btn-sm" onclick="navigate('devices',null)"><i class="fas fa-external-link-alt"></i> View All</button>
+        </div>
+        <div class="device-grid">
+          <div class="device-card">
+            <div class="device-header">
+              <div><div class="device-name"><span class="device-status-dot online"></span>Main-Router-1</div><div class="device-ip">192.168.1.1</div></div>
+              <span class="badge badge-green">Online</span>
+            </div>
+            <div class="device-metrics">
+              <div class="device-metric-item"><div class="device-metric-label">CPU</div><div class="device-metric-val text-green">18%</div></div>
+              <div class="device-metric-item"><div class="device-metric-label">RAM</div><div class="device-metric-val text-blue">42%</div></div>
+              <div class="device-metric-item"><div class="device-metric-label">Uptime</div><div class="device-metric-val" style="font-size:13px">14d 6h</div></div>
+              <div class="device-metric-item"><div class="device-metric-label">Users</div><div class="device-metric-val">127</div></div>
+            </div>
+          </div>
+          <div class="device-card">
+            <div class="device-header">
+              <div><div class="device-name"><span class="device-status-dot online"></span>Hostel-A-Router</div><div class="device-ip">192.168.2.1</div></div>
+              <span class="badge badge-green">Online</span>
+            </div>
+            <div class="device-metrics">
+              <div class="device-metric-item"><div class="device-metric-label">CPU</div><div class="device-metric-val text-yellow">64%</div></div>
+              <div class="device-metric-item"><div class="device-metric-label">RAM</div><div class="device-metric-val text-green">31%</div></div>
+              <div class="device-metric-item"><div class="device-metric-label">Uptime</div><div class="device-metric-val" style="font-size:13px">7d 2h</div></div>
+              <div class="device-metric-item"><div class="device-metric-label">Users</div><div class="device-metric-val">84</div></div>
+            </div>
+          </div>
+          <div class="device-card">
+            <div class="device-header">
+              <div><div class="device-name"><span class="device-status-dot warning"></span>Hostel-B-AP</div><div class="device-ip">192.168.3.5</div></div>
+              <span class="badge badge-yellow">Warning</span>
+            </div>
+            <div class="device-metrics">
+              <div class="device-metric-item"><div class="device-metric-label">CPU</div><div class="device-metric-val text-red">87%</div></div>
+              <div class="device-metric-item"><div class="device-metric-label">RAM</div><div class="device-metric-val text-yellow">78%</div></div>
+              <div class="device-metric-item"><div class="device-metric-label">Uptime</div><div class="device-metric-val" style="font-size:13px">2d 14h</div></div>
+              <div class="device-metric-item"><div class="device-metric-label">Users</div><div class="device-metric-val">62</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Transactions -->
+      <div class="card mb-24">
+        <div class="card-header">
+          <div><div class="card-title">Recent Transactions</div><div class="card-subtitle">Latest payments received</div></div>
+          <button class="btn btn-secondary btn-sm" onclick="navigate('payments',null)">View All</button>
+        </div>
+        <div class="table-wrapper" style="border:none;border-radius:0;">
+          <table>
+            <thead>
+              <tr>
+                <th>User</th><th>Amount</th><th>Package</th><th>Method</th><th>Date</th><th>Status</th><th></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><div class="table-avatar"><div class="avatar-sm">JM</div><div><div class="fw-600">John Mwenda</div><div class="text-sm text-muted">+255 712 345 678</div></div></div></td>
+                <td class="fw-600">TZS 2,000</td>
+                <td><span class="badge badge-blue">1 Day</span></td>
+                <td><i class="fas fa-mobile-alt text-green"></i> M-Pesa</td>
+                <td class="text-muted text-sm">Today 09:14</td>
+                <td><span class="badge badge-green">Success</span></td>
+                <td><button class="btn btn-secondary btn-sm">View</button></td>
+              </tr>
+              <tr>
+                <td><div class="table-avatar"><div class="avatar-sm">AK</div><div><div class="fw-600">Amina Khalid</div><div class="text-sm text-muted">+255 754 987 321</div></div></div></td>
+                <td class="fw-600">TZS 8,000</td>
+                <td><span class="badge badge-purple">1 Week</span></td>
+                <td><i class="fas fa-mobile-alt text-blue"></i> Airtel</td>
+                <td class="text-muted text-sm">Today 08:45</td>
+                <td><span class="badge badge-green">Success</span></td>
+                <td><button class="btn btn-secondary btn-sm">View</button></td>
+              </tr>
+              <tr>
+                <td><div class="table-avatar"><div class="avatar-sm">PB</div><div><div class="fw-600">Peter Baraka</div><div class="text-sm text-muted">+255 769 111 222</div></div></div></td>
+                <td class="fw-600">TZS 500</td>
+                <td><span class="badge badge-gray">1 Hour</span></td>
+                <td><i class="fas fa-mobile-alt text-yellow"></i> Tigo</td>
+                <td class="text-muted text-sm">Today 08:22</td>
+                <td><span class="badge badge-yellow">Pending</span></td>
+                <td><button class="btn btn-secondary btn-sm">View</button></td>
+              </tr>
+              <tr>
+                <td><div class="table-avatar"><div class="avatar-sm">GN</div><div><div class="fw-600">Grace Nkosi</div><div class="text-sm text-muted">+255 787 456 789</div></div></div></td>
+                <td class="fw-600">TZS 20,000</td>
+                <td><span class="badge badge-green">1 Month</span></td>
+                <td><i class="fas fa-mobile-alt text-green"></i> M-Pesa</td>
+                <td class="text-muted text-sm">Yesterday 22:10</td>
+                <td><span class="badge badge-green">Success</span></td>
+                <td><button class="btn btn-secondary btn-sm">View</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Network Topology -->
+      <div class="card mb-24">
+        <div class="card-header">
+          <div><div class="card-title">Network Architecture</div><div class="card-subtitle">System topology overview</div></div>
+        </div>
+        <div style="overflow-x:auto;padding:10px 0;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;padding:16px 0;">
+            <div class="topology-node gateway">ISP Gateway</div>
+            <span class="topology-connector">──</span>
+            <div class="topology-node server">Web App Server</div>
+            <span class="topology-connector">──</span>
+            <div class="topology-node server">RADIUS / DB</div>
+            <span class="topology-connector">──</span>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="topology-connector">┬─</span>
+                <div class="topology-node router">Main Router</div>
+                <span class="topology-connector">──</span>
+                <div class="topology-node client">Users (350)</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="topology-connector">├─</span>
+                <div class="topology-node router">Hostel-A AP</div>
+                <span class="topology-connector">──</span>
+                <div class="topology-node client">Users (120)</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="topology-connector">└─</span>
+                <div class="topology-node router">Hostel-B AP</div>
+                <span class="topology-connector">──</span>
+                <div class="topology-node client">Users (85)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== DEVICES PAGE ========== -->
+    <div class="page fade-in" id="page-devices">
+      <div class="page-header">
+        <div>
+          <div class="page-title">MikroTik Devices</div>
+          <div class="page-subtitle">Manage and monitor all network infrastructure</div>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-secondary btn-sm"><i class="fas fa-search"></i> Auto Discover</button>
+          <button class="btn btn-primary btn-sm" onclick="openModal('addDeviceModal')"><i class="fas fa-plus"></i> Add Device</button>
+        </div>
+      </div>
+
+      <div class="stats-grid mb-24" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">
+        <div class="stat-card green" style="padding:16px;"><div class="stat-label">Online</div><div class="stat-value">9</div></div>
+        <div class="stat-card yellow" style="padding:16px;"><div class="stat-label">Warning</div><div class="stat-value">1</div></div>
+        <div class="stat-card" style="padding:16px;"><div class="stat-label">Offline</div><div class="stat-value text-red">0</div></div>
+        <div class="stat-card blue" style="padding:16px;"><div class="stat-label">Total Devices</div><div class="stat-value">10</div></div>
+      </div>
+
+      <div class="device-grid mb-24">
+        <!-- Device cards repeated with different data -->
+        <div class="device-card">
+          <div class="device-header">
+            <div><div class="device-name"><span class="device-status-dot online"></span>Main-Router-1</div><div class="device-ip">192.168.1.1 | RB4011</div></div>
+            <div class="dropdown" id="dd1"><button class="btn btn-icon btn-secondary" onclick="toggleDropdown('dd1')"><i class="fas fa-ellipsis-v"></i></button>
+              <div class="dropdown-menu">
+                <div class="dropdown-item"><i class="fas fa-terminal"></i> SSH Terminal</div>
+                <div class="dropdown-item"><i class="fas fa-cog"></i> Configure</div>
+                <div class="dropdown-item"><i class="fas fa-download"></i> Backup Config</div>
+                <div class="dropdown-item"><i class="fas fa-sync"></i> Reboot</div>
+                <div class="dropdown-divider"></div>
+                <div class="dropdown-item danger"><i class="fas fa-trash"></i> Remove</div>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+            <span class="badge badge-green"><span class="device-status-dot online" style="width:6px;height:6px;margin:0"></span> Online</span>
+            <span class="badge badge-gray">RouterOS 7.12</span>
+            <span class="badge badge-blue">Main Campus</span>
+          </div>
+          <div class="device-metrics">
+            <div class="device-metric-item">
+              <div class="device-metric-label">CPU Usage</div>
+              <div class="device-metric-val text-green">18%</div>
+              <div class="progress-bar mt-4"><div class="progress-fill progress-green" style="width:18%"></div></div>
+            </div>
+            <div class="device-metric-item">
+              <div class="device-metric-label">RAM Usage</div>
+              <div class="device-metric-val text-blue">42%</div>
+              <div class="progress-bar mt-4"><div class="progress-fill progress-blue" style="width:42%"></div></div>
+            </div>
+            <div class="device-metric-item"><div class="device-metric-label">Active Users</div><div class="device-metric-val">127</div></div>
+            <div class="device-metric-item"><div class="device-metric-label">Uptime</div><div class="device-metric-val font-mono" style="font-size:12px">14d 6h</div></div>
+          </div>
+          <div class="device-actions">
+            <button class="btn btn-secondary btn-sm w-full"><i class="fas fa-chart-line"></i> Monitor</button>
+            <button class="btn btn-primary btn-sm w-full"><i class="fas fa-cog"></i> Configure</button>
+          </div>
+        </div>
+
+        <div class="device-card">
+          <div class="device-header">
+            <div><div class="device-name"><span class="device-status-dot online"></span>Hostel-A-Router</div><div class="device-ip">192.168.2.1 | hAP ac3</div></div>
+            <div class="dropdown" id="dd2"><button class="btn btn-icon btn-secondary" onclick="toggleDropdown('dd2')"><i class="fas fa-ellipsis-v"></i></button>
+              <div class="dropdown-menu">
+                <div class="dropdown-item"><i class="fas fa-terminal"></i> SSH Terminal</div>
+                <div class="dropdown-item"><i class="fas fa-cog"></i> Configure</div>
+                <div class="dropdown-item"><i class="fas fa-download"></i> Backup Config</div>
+                <div class="dropdown-divider"></div>
+                <div class="dropdown-item danger"><i class="fas fa-trash"></i> Remove</div>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+            <span class="badge badge-green"><span class="device-status-dot online" style="width:6px;height:6px;margin:0"></span> Online</span>
+            <span class="badge badge-gray">RouterOS 7.10</span>
+            <span class="badge badge-purple">Hostel A</span>
+          </div>
+          <div class="device-metrics">
+            <div class="device-metric-item">
+              <div class="device-metric-label">CPU Usage</div>
+              <div class="device-metric-val text-yellow">64%</div>
+              <div class="progress-bar mt-4"><div class="progress-fill progress-yellow" style="width:64%"></div></div>
+            </div>
+            <div class="device-metric-item">
+              <div class="device-metric-label">RAM Usage</div>
+              <div class="device-metric-val text-green">31%</div>
+              <div class="progress-bar mt-4"><div class="progress-fill progress-green" style="width:31%"></div></div>
+            </div>
+            <div class="device-metric-item"><div class="device-metric-label">Active Users</div><div class="device-metric-val">84</div></div>
+            <div class="device-metric-item"><div class="device-metric-label">Uptime</div><div class="device-metric-val font-mono" style="font-size:12px">7d 2h</div></div>
+          </div>
+          <div class="device-actions">
+            <button class="btn btn-secondary btn-sm w-full"><i class="fas fa-chart-line"></i> Monitor</button>
+            <button class="btn btn-primary btn-sm w-full"><i class="fas fa-cog"></i> Configure</button>
+          </div>
+        </div>
+
+        <div class="device-card" style="border-color:rgba(245,158,11,0.35);">
+          <div class="device-header">
+            <div><div class="device-name"><span class="device-status-dot warning"></span>Hostel-B-AP</div><div class="device-ip">192.168.3.5 | RB952</div></div>
+            <div class="dropdown" id="dd3"><button class="btn btn-icon btn-secondary" onclick="toggleDropdown('dd3')"><i class="fas fa-ellipsis-v"></i></button>
+              <div class="dropdown-menu">
+                <div class="dropdown-item"><i class="fas fa-terminal"></i> SSH Terminal</div>
+                <div class="dropdown-item"><i class="fas fa-sync"></i> Reboot</div>
+                <div class="dropdown-divider"></div>
+                <div class="dropdown-item danger"><i class="fas fa-trash"></i> Remove</div>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+            <span class="badge badge-yellow"><i class="fas fa-exclamation-triangle"></i> High CPU</span>
+            <span class="badge badge-gray">RouterOS 7.8</span>
+            <span class="badge badge-yellow">Hostel B</span>
+          </div>
+          <div class="device-metrics">
+            <div class="device-metric-item">
+              <div class="device-metric-label">CPU Usage</div>
+              <div class="device-metric-val text-red">87%</div>
+              <div class="progress-bar mt-4"><div class="progress-fill progress-red" style="width:87%"></div></div>
+            </div>
+            <div class="device-metric-item">
+              <div class="device-metric-label">RAM Usage</div>
+              <div class="device-metric-val text-yellow">78%</div>
+              <div class="progress-bar mt-4"><div class="progress-fill progress-yellow" style="width:78%"></div></div>
+            </div>
+            <div class="device-metric-item"><div class="device-metric-label">Active Users</div><div class="device-metric-val">62</div></div>
+            <div class="device-metric-item"><div class="device-metric-label">Uptime</div><div class="device-metric-val font-mono" style="font-size:12px">2d 14h</div></div>
+          </div>
+          <div class="device-actions">
+            <button class="btn btn-danger btn-sm w-full"><i class="fas fa-sync"></i> Reboot</button>
+            <button class="btn btn-primary btn-sm w-full"><i class="fas fa-cog"></i> Configure</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== USERS PAGE ========== -->
+    <div class="page fade-in" id="page-users-all">
+      <div class="page-header">
+        <div>
+          <div class="page-title">All Subscribers</div>
+          <div class="page-subtitle">Manage all registered users and their access</div>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-secondary btn-sm"><i class="fas fa-file-export"></i> Export CSV</button>
+          <button class="btn btn-primary btn-sm" onclick="openModal('addUserModal')"><i class="fas fa-user-plus"></i> Add User</button>
+        </div>
+      </div>
+
+      <div class="card mb-16" style="padding:12px 16px;">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+          <div class="header-search" style="max-width:none;flex:1;min-width:200px;">
+            <i class="fas fa-search"></i>
+            <input type="text" placeholder="Search by name, phone, email…" class="form-control" style="padding-left:36px;"/>
+          </div>
+          <select class="form-control" style="width:auto;"><option>All Status</option><option>Active</option><option>Expired</option><option>Suspended</option></select>
+          <select class="form-control" style="width:auto;"><option>All Branches</option><option>Main Campus</option><option>Hostel A</option><option>Hostel B</option></select>
+          <button class="btn btn-secondary btn-sm"><i class="fas fa-filter"></i> Filter</button>
+        </div>
+      </div>
+
+      <div class="card" style="padding:0;overflow:hidden;">
+        <div class="table-wrapper" style="border:none;border-radius:0;">
+          <table>
+            <thead>
+              <tr><th><input type="checkbox"/></th><th>User</th><th>Package</th><th>Expiry</th><th>Branch</th><th>Devices</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><input type="checkbox"/></td><td><div class="table-avatar"><div class="avatar-sm">JM</div><div><div class="fw-600">John Mwenda</div><div class="text-sm text-muted">+255 712 345 678</div></div></div></td><td><span class="badge badge-blue">1 Day</span></td><td class="text-sm">Jun 16, 2026 09:14</td><td class="text-sm text-muted">Main Campus</td><td class="text-sm">2 / 3</td><td><span class="badge badge-green">Active</span></td><td><div class="flex gap-8"><button class="btn btn-secondary btn-sm">Edit</button><button class="btn btn-danger btn-sm">Block</button></div></td></tr>
+              <tr><td><input type="checkbox"/></td><td><div class="table-avatar"><div class="avatar-sm">AK</div><div><div class="fw-600">Amina Khalid</div><div class="text-sm text-muted">+255 754 987 321</div></div></div></td><td><span class="badge badge-purple">1 Week</span></td><td class="text-sm">Jun 22, 2026 08:45</td><td class="text-sm text-muted">Hostel A</td><td class="text-sm">1 / 3</td><td><span class="badge badge-green">Active</span></td><td><div class="flex gap-8"><button class="btn btn-secondary btn-sm">Edit</button><button class="btn btn-danger btn-sm">Block</button></div></td></tr>
+              <tr><td><input type="checkbox"/></td><td><div class="table-avatar"><div class="avatar-sm">PB</div><div><div class="fw-600">Peter Baraka</div><div class="text-sm text-muted">+255 769 111 222</div></div></div></td><td><span class="badge badge-gray">1 Hour</span></td><td class="text-sm">Jun 15, 2026 09:22</td><td class="text-sm text-muted">Hostel B</td><td class="text-sm">1 / 3</td><td><span class="badge badge-yellow">Expiring</span></td><td><div class="flex gap-8"><button class="btn btn-secondary btn-sm">Edit</button><button class="btn btn-primary btn-sm">Renew</button></div></td></tr>
+              <tr><td><input type="checkbox"/></td><td><div class="table-avatar"><div class="avatar-sm">GN</div><div><div class="fw-600">Grace Nkosi</div><div class="text-sm text-muted">+255 787 456 789</div></div></div></td><td><span class="badge badge-green">1 Month</span></td><td class="text-sm">Jul 15, 2026 22:10</td><td class="text-sm text-muted">Main Campus</td><td class="text-sm">3 / 3</td><td><span class="badge badge-green">Active</span></td><td><div class="flex gap-8"><button class="btn btn-secondary btn-sm">Edit</button><button class="btn btn-danger btn-sm">Block</button></div></td></tr>
+              <tr><td><input type="checkbox"/></td><td><div class="table-avatar"><div class="avatar-sm">RH</div><div><div class="fw-600">Rehema Hassan</div><div class="text-sm text-muted">+255 655 777 888</div></div></div></td><td><span class="badge badge-gray">—</span></td><td class="text-sm text-red">Expired</td><td class="text-sm text-muted">Hostel B</td><td class="text-sm">0 / 3</td><td><span class="badge badge-red">Expired</span></td><td><div class="flex gap-8"><button class="btn btn-secondary btn-sm">Edit</button><button class="btn btn-primary btn-sm">Renew</button></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="padding:12px 16px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--divider);">
+          <span class="text-sm text-muted">Showing 1–5 of 1,284 users</span>
+          <div class="flex gap-8">
+            <button class="btn btn-secondary btn-sm"><i class="fas fa-chevron-left"></i></button>
+            <button class="btn btn-primary btn-sm">1</button>
+            <button class="btn btn-secondary btn-sm">2</button>
+            <button class="btn btn-secondary btn-sm">3</button>
+            <button class="btn btn-secondary btn-sm"><i class="fas fa-chevron-right"></i></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== PLANS PAGE ========== -->
+    <div class="page fade-in" id="page-plans">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Subscription Packages</div>
+          <div class="page-subtitle">Configure pricing plans and access levels</div>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-primary btn-sm" onclick="openModal('addPlanModal')"><i class="fas fa-plus"></i> Create Package</button>
+        </div>
+      </div>
+      <div class="plan-grid mb-24">
+        <div class="plan-card">
+          <div class="plan-name">Hourly</div>
+          <div class="plan-price"><span class="plan-currency">TZS</span> 500</div>
+          <div class="plan-duration">per 1 hour</div>
+          <div class="plan-features">
+            <div class="plan-feature"><i class="fas fa-check-circle"></i> 2 Mbps Speed</div>
+            <div class="plan-feature"><i class="fas fa-check-circle"></i> 1 Device</div>
+            <div class="plan-feature"><i class="fas fa-check-circle"></i> No Data Limit</div>
+          </div>
+          <div class="flex gap-8">
+            <button class="btn btn-secondary btn-sm w-full">Edit</button>
+            <button class="btn btn-danger btn-sm w-full">Delete</button>
+          </div>
+        </div>
+        <div class="plan-card featured">
+          <div class="plan-badge-top">Popular</div>
+          <div class="plan-name">Daily</div>
+          <div class="plan-price"><span class="plan-currency">TZS</span> 2,000</div>
+          <div class="plan-duration">per 1 day</div>
+          <div class="plan-features">
+            <div class="plan-feature"><i class="fas fa-check-circle"></i> 5 Mbps Speed</div>
+            <div class="plan-feature"><i class="fas fa-check-circle"></i> 2 Devices</div>
+            <div class="plan-feature"><i class="fas fa-check-circle"></i> No Data Limit</div>
+          </div>
+          <div class="flex gap-8">
+            <button class="btn btn-secondary btn-sm w-full">Edit</button>
+            <button class="btn btn-danger btn-sm w-full">Delete</button>
+          </div>
+        </div>
+        <div class="plan-card">
+          <div class="plan-name">Weekly</div>
+          <div class="plan-price"><span class="plan-currency">TZS</span> 8,000</div>
+          <div class="plan-duration">per 7 days</div>
+          <div class="plan-features">
+            <div class="plan-feature"><i class="fas fa-check-circle"></i> 10 Mbps Speed</div>
+            <div class="plan-feature"><i class="fas fa-check-circle"></i> 3 Devices</div>
+            <div class="plan-feature"><i class="fas fa-check-circle"></i> No Data Limit</div>
+          </div>
+          <div class="flex gap-8">
+            <button class="btn btn-secondary btn-sm w-full">Edit</button>
+            <button class="btn btn-danger btn-sm w-full">Delete</button>
+          </div>
+        </div>
+        <div class="plan-card">
+          <div class="plan-name">Monthly</div>
+          <div class="plan-price"><span class="plan-currency">TZS</span> 20,000</div>
+          <div class="plan-duration">per 30 days</div>
+          <div class="plan-features">
+            <div class="plan-feature"><i class="fas fa-check-circle"></i> 20 Mbps Speed</div>
+            <div class="plan-feature"><i class="fas fa-check-circle"></i> 5 Devices</div>
+            <div class="plan-feature"><i class="fas fa-check-circle"></i> Priority Support</div>
+          </div>
+          <div class="flex gap-8">
+            <button class="btn btn-secondary btn-sm w-full">Edit</button>
+            <button class="btn btn-danger btn-sm w-full">Delete</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== PAYMENTS PAGE ========== -->
+    <div class="page fade-in" id="page-payments">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Payment Transactions</div>
+          <div class="page-subtitle">All mobile money and voucher payments</div>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-secondary btn-sm"><i class="fas fa-download"></i> Export</button>
+        </div>
+      </div>
+      <div class="stats-grid mb-20" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">
+        <div class="stat-card green" style="padding:16px;"><div class="stat-label">Today's Revenue</div><div class="stat-value">TZS 124K</div></div>
+        <div class="stat-card blue" style="padding:16px;"><div class="stat-label">Transactions Today</div><div class="stat-value">62</div></div>
+        <div class="stat-card yellow" style="padding:16px;"><div class="stat-label">Pending</div><div class="stat-value">3</div></div>
+        <div class="stat-card" style="padding:16px;"><div class="stat-label">Failed</div><div class="stat-value text-red">1</div></div>
+      </div>
+      <div class="card mb-16" style="padding:12px 16px;">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <div class="header-search" style="max-width:none;flex:1;min-width:200px;position:relative;">
+            <i class="fas fa-search" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:13px;"></i>
+            <input type="text" placeholder="Search by TxID, phone, name…" class="form-control" style="padding-left:36px;"/>
+          </div>
+          <select class="form-control" style="width:auto;"><option>All Methods</option><option>M-Pesa</option><option>Airtel Money</option><option>Tigo Pesa</option><option>Voucher</option></select>
+          <select class="form-control" style="width:auto;"><option>All Status</option><option>Success</option><option>Pending</option><option>Failed</option></select>
+          <input type="date" class="form-control" style="width:auto;"/>
+        </div>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden;">
+        <div class="table-wrapper" style="border:none;border-radius:0;">
+          <table>
+            <thead><tr><th>Tx ID</th><th>User</th><th>Amount</th><th>Package</th><th>Method</th><th>Time</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td class="font-mono text-sm">TXN-2026-08741</td><td>John Mwenda</td><td class="fw-600">TZS 2,000</td><td>1 Day</td><td>M-Pesa</td><td class="text-muted text-sm">09:14:22</td><td><span class="badge badge-green">Success</span></td></tr>
+              <tr><td class="font-mono text-sm">TXN-2026-08740</td><td>Amina Khalid</td><td class="fw-600">TZS 8,000</td><td>1 Week</td><td>Airtel</td><td class="text-muted text-sm">08:45:11</td><td><span class="badge badge-green">Success</span></td></tr>
+              <tr><td class="font-mono text-sm">TXN-2026-08739</td><td>Peter Baraka</td><td class="fw-600">TZS 500</td><td>1 Hour</td><td>Tigo Pesa</td><td class="text-muted text-sm">08:22:04</td><td><span class="badge badge-yellow">Pending</span></td></tr>
+              <tr><td class="font-mono text-sm">TXN-2026-08738</td><td>Grace Nkosi</td><td class="fw-600">TZS 20,000</td><td>1 Month</td><td>M-Pesa</td><td class="text-muted text-sm">Jun 14 22:10</td><td><span class="badge badge-green">Success</span></td></tr>
+              <tr><td class="font-mono text-sm">TXN-2026-08737</td><td>Unknown</td><td class="fw-600">TZS 2,000</td><td>1 Day</td><td>M-Pesa</td><td class="text-muted text-sm">Jun 14 20:55</td><td><span class="badge badge-red">Failed</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== BRANCHES PAGE ========== -->
+    <div class="page fade-in" id="page-branches">
+      <div class="page-header">
+        <div><div class="page-title">Branch Management</div><div class="page-subtitle">Manage all hotspot locations and sites</div></div>
+        <button class="btn btn-primary btn-sm" onclick="openModal('addBranchModal')"><i class="fas fa-plus"></i> Add Branch</button>
+      </div>
+      <div class="card">
+        <div class="table-wrapper" style="border:none;border-radius:0;">
+          <table>
+            <thead><tr><th>Branch Name</th><th>Location</th><th>Manager</th><th>Routers</th><th>Active Users</th><th>Revenue (Month)</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+              <tr><td class="fw-600">Main Campus</td><td class="text-muted text-sm">Mwanza City Centre</td><td>Ali Juma</td><td>5</td><td>350</td><td class="fw-600">TZS 1.2M</td><td><span class="badge badge-green">Active</span></td><td><button class="btn btn-secondary btn-sm">Manage</button></td></tr>
+              <tr><td class="fw-600">Hostel A</td><td class="text-muted text-sm">Nyamagana</td><td>Sara Mwita</td><td>3</td><td>120</td><td class="fw-600">TZS 480K</td><td><span class="badge badge-green">Active</span></td><td><button class="btn btn-secondary btn-sm">Manage</button></td></tr>
+              <tr><td class="fw-600">Hostel B</td><td class="text-muted text-sm">Ilemela</td><td>David Osei</td><td>2</td><td>85</td><td class="fw-600">TZS 340K</td><td><span class="badge badge-yellow">Attention</span></td><td><button class="btn btn-secondary btn-sm">Manage</button></td></tr>
+              <tr><td class="fw-600">Town Office</td><td class="text-muted text-sm">Mwanza CBD</td><td>Pending</td><td>1</td><td>42</td><td class="fw-600">TZS 168K</td><td><span class="badge badge-blue">Setup</span></td><td><button class="btn btn-secondary btn-sm">Manage</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== REPORTS PAGE ========== -->
+    <div class="page fade-in" id="page-reports">
+      <div class="page-header">
+        <div><div class="page-title">Reports</div><div class="page-subtitle">Revenue, usage statistics, and exports</div></div>
+        <div class="page-actions">
+          <button class="btn btn-secondary btn-sm"><i class="fas fa-print"></i> Print</button>
+          <button class="btn btn-primary btn-sm"><i class="fas fa-download"></i> Download PDF</button>
+        </div>
+      </div>
+      <div class="tabs">
+        <div class="tab active">Revenue</div>
+        <div class="tab">Usage Statistics</div>
+        <div class="tab">User Activity</div>
+        <div class="tab">Device Logs</div>
+      </div>
+      <div class="grid-2 mb-20">
+        <div class="card"><div class="card-title mb-12">Monthly Revenue — 2026</div>
+          <div class="chart-area"><div class="chart-bars" id="reportChart"></div></div>
+          <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:11px;color:var(--text-muted);">
+            <span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span>
+          </div>
+        </div>
+        <div class="card"><div class="card-title mb-12">Payment Methods Split</div>
+          <div style="display:flex;flex-direction:column;gap:12px;margin-top:8px;">
+            <div><div class="flex justify-between mb-4"><span style="font-size:13px;"><i class="fas fa-circle text-green" style="font-size:10px;"></i> M-Pesa</span><span class="fw-600">68%</span></div><div class="progress-bar"><div class="progress-fill progress-green" style="width:68%"></div></div></div>
+            <div><div class="flex justify-between mb-4"><span style="font-size:13px;"><i class="fas fa-circle text-blue" style="font-size:10px;"></i> Airtel Money</span><span class="fw-600">22%</span></div><div class="progress-bar"><div class="progress-fill progress-blue" style="width:22%"></div></div></div>
+            <div><div class="flex justify-between mb-4"><span style="font-size:13px;"><i class="fas fa-circle text-yellow" style="font-size:10px;"></i> Tigo Pesa</span><span class="fw-600">8%</span></div><div class="progress-bar"><div class="progress-fill progress-yellow" style="width:8%"></div></div></div>
+            <div><div class="flex justify-between mb-4"><span style="font-size:13px;"><i class="fas fa-circle text-muted" style="font-size:10px;"></i> Voucher</span><span class="fw-600">2%</span></div><div class="progress-bar"><div class="progress-fill" style="width:2%;background:var(--text-muted)"></div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== ANALYTICS PAGE ========== -->
+    <div class="page fade-in" id="page-analytics">
+      <div class="page-header">
+        <div><div class="page-title">Analytics</div><div class="page-subtitle">Deep insights into network and subscription performance</div></div>
+      </div>
+      <div class="stats-grid mb-24">
+        <div class="stat-card blue"><div class="stat-icon blue"><i class="fas fa-clock"></i></div><div class="stat-label">Avg. Session Duration</div><div class="stat-value">3.4h</div><div class="stat-change up"><i class="fas fa-arrow-up"></i> 5% this week</div></div>
+        <div class="stat-card green"><div class="stat-icon green"><i class="fas fa-redo"></i></div><div class="stat-label">Renewal Rate</div><div class="stat-value">74%</div><div class="stat-change up"><i class="fas fa-arrow-up"></i> 2.1% vs last month</div></div>
+        <div class="stat-card yellow"><div class="stat-icon yellow"><i class="fas fa-tachometer-alt"></i></div><div class="stat-label">Avg Bandwidth Used</div><div class="stat-value">6.2 Mbps</div><div class="stat-change down"><i class="fas fa-arrow-down"></i> within limit</div></div>
+        <div class="stat-card purple"><div class="stat-icon purple"><i class="fas fa-user-plus"></i></div><div class="stat-label">New Users / Day</div><div class="stat-value">18</div><div class="stat-change up"><i class="fas fa-arrow-up"></i> 3 more than avg</div></div>
+      </div>
+      <div class="card"><div class="card-title mb-4">Peak Usage Hours</div><div class="card-subtitle mb-16">Concurrent connections throughout the day</div>
+        <div class="chart-area" style="height:160px;"><div class="chart-bars" id="analyticsChart"></div></div>
+        <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:10px;color:var(--text-muted);">
+          <span>12am</span><span>3am</span><span>6am</span><span>9am</span><span>12pm</span><span>3pm</span><span>6pm</span><span>9pm</span>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end page-content -->
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="footer-text">© 2026 OnLink Net — WiFi Subscription Management System · Mwanza, Tanzania</div>
+    <div class="footer-links">
+      <a href="#">Documentation</a>
+      <a href="#">Support</a>
+      <a href="#">Privacy Policy</a>
+    </div>
+  </footer>
+
+</div><!-- end main-content -->
+
+<!-- ===== NOTIFICATIONS PANEL ===== -->
+<div class="notif-panel" id="notifPanel">
+  <div class="notif-header">
+    <h3>Notifications</h3>
+    <button class="btn btn-secondary btn-sm">Mark all read</button>
+  </div>
+  <div class="notif-list">
+    <div class="notif-item unread">
+      <div class="notif-dot" style="background:var(--red)"></div>
+      <div><div class="notif-text"><strong>Hostel-B-AP</strong> CPU usage is critically high at 87%</div><div class="notif-time">2 minutes ago</div></div>
+    </div>
+    <div class="notif-item unread">
+      <div class="notif-dot" style="background:var(--yellow)"></div>
+      <div><div class="notif-text"><strong>Peter Baraka</strong>'s subscription expires in 30 minutes</div><div class="notif-time">5 minutes ago</div></div>
+    </div>
+    <div class="notif-item unread">
+      <div class="notif-dot" style="background:var(--green)"></div>
+      <div><div class="notif-text">Payment of TZS 8,000 received from <strong>Amina Khalid</strong></div><div class="notif-time">42 minutes ago</div></div>
+    </div>
+    <div class="notif-item">
+      <div class="notif-dot" style="background:var(--blue)"></div>
+      <div><div class="notif-text">System backup completed successfully — 10 devices backed up</div><div class="notif-time">2 hours ago</div></div>
+    </div>
+    <div class="notif-item">
+      <div class="notif-dot" style="background:var(--text-muted)"></div>
+      <div><div class="notif-text">RouterOS update v7.13 available for <strong>Hostel-B-AP</strong></div><div class="notif-time">4 hours ago</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SETTINGS PANEL ===== -->
+<div class="settings-panel" id="settingsPanel">
+  <div class="settings-panel-header">
+    <h3><i class="fas fa-palette" style="color:var(--brand-primary);margin-right:8px;"></i> UI Customization</h3>
+    <button class="modal-close" onclick="closeSettings()"><i class="fas fa-times"></i></button>
+  </div>
+  <!-- Theme -->
+  <div class="settings-section">
+    <h4>Color Theme</h4>
+    <div class="settings-row">
+      <label>Dark / Light Mode</label>
+      <div class="toggle-switch" id="themeTogglePanel" onclick="toggleTheme()"></div>
+    </div>
+  </div>
+  <!-- Sidebar Color -->
+  <div class="settings-section">
+    <h4>Sidebar Color</h4>
+    <div class="color-swatches" id="sidebarSwatches">
+      <div class="swatch active" style="background:#0f172a;" data-var="--sidebar-bg" data-val="#0f172a" onclick="setColor(this)"></div>
+      <div class="swatch" style="background:#1e3a5f;" data-var="--sidebar-bg" data-val="#1e3a5f" onclick="setColor(this)"></div>
+      <div class="swatch" style="background:#1a1a2e;" data-var="--sidebar-bg" data-val="#1a1a2e" onclick="setColor(this)"></div>
+      <div class="swatch" style="background:#0d2137;" data-var="--sidebar-bg" data-val="#0d2137" onclick="setColor(this)"></div>
+      <div class="swatch" style="background:#1b2838;" data-var="--sidebar-bg" data-val="#1b2838" onclick="setColor(this)"></div>
+      <div class="swatch" style="background:#1a1a1a;" data-var="--sidebar-bg" data-val="#1a1a1a" onclick="setColor(this)"></div>
+      <div class="swatch" style="background:#0a3d2b;" data-var="--sidebar-bg" data-val="#0a3d2b" onclick="setColor(this)"></div>
+      <div class="swatch" style="background:#2d1b4e;" data-var="--sidebar-bg" data-val="#2d1b4e" onclick="setColor(this)"></div>
+    </div>
+  </div>
+  <!-- Header Color -->
+  <div class="settings-section">
+    <h4>Header Color</h4>
+    <div class="color-swatches" id="headerSwatches">
+      <div class="swatch active" style="background:#0f172a;" data-var="--header-bg" data-val="#0f172a" onclick="setColor(this)"></div>
+      <div class="swatch" style="background:#ffffff;" data-var="--header-bg" data-val="#ffffff" onclick="setColor(this)"></div>
+      <div class="swatch" style="background:#1e293b;" data-var="--header-bg" data-val="#1e293b" onclick="setColor(this)"></div>
+      <div class="swatch" style="background:#1a1a2e;" data-var="--header-bg" data-val="#1a1a2e" onclick="setColor(this)"></div>
+      <div class="swatch" style="background:#0d2137;" data-var="--header-bg" data-val="#0d2137" onclick="setColor(this)"></div>
+      <div class="swatch" style="background:#1b2838;" data-var="--header-bg" data-val="#1b2838" onclick="setColor(this)"></div>
+    </div>
+  </div>
+  <!-- Footer Color -->
+  <div class="settings-section">
+    <h4>Footer Color</h4>
+    <div class="color-swatches" id="footerSwatches">
+      <div class="swatch active" style="background:#0f172a;" data-var="--footer-bg" data-val="#0f172a" onclick="setColor(this)"></div>
+      <div class="swatch" style="background:#f8fafc;" data-var="--footer-bg" data-val="#f8fafc" onclick="setColor(this)"></div>
+      <div class="swatch" style="background:#1e293b;" data-var="--footer-bg" data-val="#1e293b" onclick="setColor(this)"></div>
+      <div class="swatch" style="background:#111827;" data-var="--footer-bg" data-val="#111827" onclick="setColor(this)"></div>
+      <div class="swatch" style="background:#0a3d2b;" data-var="--footer-bg" data-val="#0a3d2b" onclick="setColor(this)"></div>
+    </div>
+  </div>
+  <!-- Accent Color -->
+  <div class="settings-section">
+    <h4>Accent / Brand Color</h4>
+    <div class="color-swatches" id="accentSwatches">
+      <div class="swatch active" style="background:#3b82f6;" data-var="--brand-primary" data-val="#3b82f6" onclick="setAccent(this)"></div>
+      <div class="swatch" style="background:#06b6d4;" data-var="--brand-primary" data-val="#06b6d4" onclick="setAccent(this)"></div>
+      <div class="swatch" style="background:#22c55e;" data-var="--brand-primary" data-val="#22c55e" onclick="setAccent(this)"></div>
+      <div class="swatch" style="background:#f59e0b;" data-var="--brand-primary" data-val="#f59e0b" onclick="setAccent(this)"></div>
+      <div class="swatch" style="background:#8b5cf6;" data-var="--brand-primary" data-val="#8b5cf6" onclick="setAccent(this)"></div>
+      <div class="swatch" style="background:#ef4444;" data-var="--brand-primary" data-val="#ef4444" onclick="setAccent(this)"></div>
+      <div class="swatch" style="background:#ec4899;" data-var="--brand-primary" data-val="#ec4899" onclick="setAccent(this)"></div>
+    </div>
+  </div>
+  <!-- Sidebar Width -->
+  <div class="settings-section">
+    <h4>Sidebar Width</h4>
+    <div class="settings-row">
+      <label>Compact Sidebar</label>
+      <div class="toggle-switch" id="compactToggle" onclick="toggleCompactSidebar()"></div>
+    </div>
+  </div>
+  <!-- Animation -->
+  <div class="settings-section">
+    <h4>Animations</h4>
+    <div class="settings-row">
+      <label>Enable Transitions</label>
+      <div class="toggle-switch on" id="animToggle" onclick="toggleAnimations()"></div>
+    </div>
+    <div class="settings-row">
+      <label>Hover Effects</label>
+      <div class="toggle-switch on" id="hoverToggle" onclick="toggleHover()"></div>
+    </div>
+  </div>
+  <!-- Reset -->
+  <div class="settings-section">
+    <button class="btn btn-secondary w-full" onclick="resetSettings()"><i class="fas fa-undo"></i> Reset to Defaults</button>
+  </div>
+</div>
+
+<!-- ===== MODALS ===== -->
+
+<!-- Add User Modal -->
+<div class="modal-overlay" id="addUserModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-user-plus" style="color:var(--brand-primary);margin-right:8px;"></i>Add New Subscriber</div>
+      <button class="modal-close" onclick="closeModal('addUserModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Full Name</label><input class="form-control" type="text" placeholder="e.g. John Mwenda"/></div>
+        <div class="form-group"><label class="form-label">Phone Number</label><input class="form-control" type="tel" placeholder="+255 7XX XXX XXX"/></div>
+      </div>
+      <div class="form-group"><label class="form-label">Email Address (Optional)</label><input class="form-control" type="email" placeholder="user@example.com"/></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Subscription Package</label><select class="form-control"><option>Select Package</option><option>1 Hour — TZS 500</option><option>1 Day — TZS 2,000</option><option>1 Week — TZS 8,000</option><option>1 Month — TZS 20,000</option></select></div>
+        <div class="form-group"><label class="form-label">Branch</label><select class="form-control"><option>Select Branch</option><option>Main Campus</option><option>Hostel A</option><option>Hostel B</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Max Devices</label><select class="form-control"><option>1</option><option>2</option><option selected>3</option><option>5</option></select></div>
+        <div class="form-group"><label class="form-label">Password</label><input class="form-control" type="password" placeholder="Auto-generate or set manually"/></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('addUserModal')">Cancel</button>
+      <button class="btn btn-primary"><i class="fas fa-save"></i> Create User</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Device Modal -->
+<div class="modal-overlay" id="addDeviceModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-router" style="color:var(--brand-primary);margin-right:8px;"></i>Add MikroTik Device</div>
+      <button class="modal-close" onclick="closeModal('addDeviceModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Device Name</label><input class="form-control" placeholder="e.g. Main-Router-1"/></div>
+        <div class="form-group"><label class="form-label">IP Address</label><input class="form-control" placeholder="192.168.1.1"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">API Port</label><input class="form-control" value="8728" type="number"/></div>
+        <div class="form-group"><label class="form-label">Location / Branch</label><select class="form-control"><option>Select Branch</option><option>Main Campus</option><option>Hostel A</option><option>Hostel B</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Username</label><input class="form-control" placeholder="admin"/></div>
+        <div class="form-group"><label class="form-label">Password</label><input class="form-control" type="password" placeholder="Router password"/></div>
+      </div>
+      <div class="form-group"><label class="form-label">Device Model</label><input class="form-control" placeholder="e.g. RB4011, hAP ac3, RB952…"/></div>
+      <div style="background:var(--input-bg);border:1px solid var(--input-border);border-radius:var(--r-sm);padding:12px;display:flex;align-items:center;gap:10px;margin-top:4px;">
+        <i class="fas fa-info-circle text-blue"></i>
+        <span class="text-sm text-secondary">Click "Test Connection" to verify credentials before saving.</span>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('addDeviceModal')">Cancel</button>
+      <button class="btn btn-secondary"><i class="fas fa-plug"></i> Test Connection</button>
+      <button class="btn btn-primary"><i class="fas fa-save"></i> Save Device</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Plan Modal -->
+<div class="modal-overlay" id="addPlanModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-tags" style="color:var(--brand-primary);margin-right:8px;"></i>Create Subscription Package</div>
+      <button class="modal-close" onclick="closeModal('addPlanModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Package Name</label><input class="form-control" placeholder="e.g. Daily Plan"/></div>
+        <div class="form-group"><label class="form-label">Price (TZS)</label><input class="form-control" type="number" placeholder="2000"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Duration</label><input class="form-control" type="number" placeholder="1"/></div>
+        <div class="form-group"><label class="form-label">Duration Unit</label><select class="form-control"><option>Hours</option><option>Days</option><option>Weeks</option><option>Months</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Upload Speed (Mbps)</label><input class="form-control" type="number" placeholder="5"/></div>
+        <div class="form-group"><label class="form-label">Download Speed (Mbps)</label><input class="form-control" type="number" placeholder="5"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Max Devices</label><input class="form-control" type="number" placeholder="3"/></div>
+        <div class="form-group"><label class="form-label">Data Limit (GB, 0=unlimited)</label><input class="form-control" type="number" placeholder="0"/></div>
+      </div>
+      <div class="form-group"><label class="form-label">MikroTik Profile Name</label><input class="form-control" placeholder="e.g. daily-5mbps"/></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('addPlanModal')">Cancel</button>
+      <button class="btn btn-primary"><i class="fas fa-save"></i> Create Package</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Branch Modal -->
+<div class="modal-overlay" id="addBranchModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-building" style="color:var(--brand-primary);margin-right:8px;"></i>Add New Branch</div>
+      <button class="modal-close" onclick="closeModal('addBranchModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">Branch Name</label><input class="form-control" placeholder="e.g. Hostel C"/></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Location</label><input class="form-control" placeholder="e.g. Nyamagana, Mwanza"/></div>
+        <div class="form-group"><label class="form-label">Manager Name</label><input class="form-control" placeholder="Full name"/></div>
+      </div>
+      <div class="form-group"><label class="form-label">Manager Phone</label><input class="form-control" type="tel" placeholder="+255 7XX XXX XXX"/></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('addBranchModal')">Cancel</button>
+      <button class="btn btn-primary"><i class="fas fa-save"></i> Create Branch</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== JAVASCRIPT ===== -->
+<script>
+// ============================================================
+// SIDEBAR TOGGLE
+// ============================================================
+let sidebarCollapsed = false;
+let isMobile = () => window.innerWidth <= 900;
+
+function toggleSidebar() {
+  const sidebar = document.getElementById('sidebar');
+  const icon = document.getElementById('sidebarIcon');
+  if (isMobile()) {
+    toggleMobileSidebar();
+  } else {
+    sidebarCollapsed = !sidebarCollapsed;
+    sidebar.classList.toggle('collapsed', sidebarCollapsed);
+    updateCompactToggle();
+  }
+}
+
+function toggleMobileSidebar() {
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('mobileOverlay');
+  sidebar.classList.toggle('mobile-open');
+  overlay.classList.toggle('active');
+}
+
+// ============================================================
+// SUBMENU TOGGLE
+// ============================================================
+function toggleSubmenu(id, e) {
+  if(e) e.stopPropagation();
+  const item = document.getElementById(id);
+  const isOpen = item.classList.contains('open');
+  // Close all
+  document.querySelectorAll('.nav-item.open').forEach(el => {
+    if(el.id !== id) el.classList.remove('open');
+  });
+  item.classList.toggle('open', !isOpen);
+}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+const pageMap = {
+  'dashboard':'Dashboard',
+  'analytics':'Analytics',
+  'users-all':'All Users',
+  'users-active':'Active Users',
+  'users-expired':'Expired Users',
+  'subs-all':'Subscriptions',
+  'plans':'Packages',
+  'payments':'Payments',
+  'revenue':'Revenue',
+  'devices':'MikroTik Devices',
+  'branches':'Branches',
+  'reports':'Reports'
+};
+
+function navigate(pageId, el) {
+  // Hide all pages
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const target = document.getElementById('page-' + pageId);
+  if(target){
+    target.classList.add('active');
+    target.classList.remove('fade-in');
+    void target.offsetWidth;
+    target.classList.add('fade-in');
+  }
+  // Update breadcrumb
+  const label = pageMap[pageId] || pageId;
+  if(pageId === 'dashboard'){
+    document.getElementById('breadcrumbRoot').textContent = 'Dashboard';
+    document.getElementById('breadcrumbSep').style.display = 'none';
+    document.getElementById('breadcrumbCurrent').textContent = '';
+  } else {
+    document.getElementById('breadcrumbRoot').textContent = 'Dashboard';
+    document.getElementById('breadcrumbSep').style.display = 'inline';
+    document.getElementById('breadcrumbCurrent').textContent = label;
+  }
+  // Update nav active
+  document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+  document.querySelectorAll('.submenu-item').forEach(l => l.classList.remove('active'));
+  if(el){
+    el.classList.add('active');
+  } else {
+    document.querySelectorAll('[data-page="'+pageId+'"]').forEach(l => l.classList.add('active'));
+  }
+  // Close mobile sidebar
+  if(isMobile()){
+    document.getElementById('sidebar').classList.remove('mobile-open');
+    document.getElementById('mobileOverlay').classList.remove('active');
+  }
+  // Scroll to top
+  document.querySelector('.page-content').scrollTop = 0;
+}
+
+// ============================================================
+// MODALS
+// ============================================================
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+// Close modal on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', function(e){
+    if(e.target === this) this.classList.remove('open');
+  });
+});
+
+// ============================================================
+// DROPDOWN
+// ============================================================
+function toggleDropdown(id) {
+  const dd = document.getElementById(id);
+  const isOpen = dd.classList.contains('open');
+  document.querySelectorAll('.dropdown.open').forEach(d => d.classList.remove('open'));
+  if(!isOpen) dd.classList.add('open');
+}
+document.addEventListener('click', function(e){
+  if(!e.target.closest('.dropdown')) {
+    document.querySelectorAll('.dropdown.open').forEach(d => d.classList.remove('open'));
+  }
+});
+
+// ============================================================
+// NOTIFICATIONS PANEL
+// ============================================================
+function toggleNotifications() {
+  document.getElementById('notifPanel').classList.toggle('open');
+  document.getElementById('settingsPanel').classList.remove('open');
+  document.getElementById('settingsOverlay').classList.remove('open');
+}
+
+// ============================================================
+// SETTINGS PANEL
+// ============================================================
+function openSettings() {
+  document.getElementById('settingsPanel').classList.add('open');
+  document.getElementById('settingsOverlay').classList.add('open');
+  document.getElementById('notifPanel').classList.remove('open');
+}
+function closeSettings() {
+  document.getElementById('settingsPanel').classList.remove('open');
+  document.getElementById('settingsOverlay').classList.remove('open');
+}
+
+// ============================================================
+// THEME TOGGLE
+// ============================================================
+function toggleTheme() {
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  document.getElementById('themeTogglePanel').classList.toggle('on', !isDark);
+}
+
+// ============================================================
+// COLOR CUSTOMIZATION
+// ============================================================
+function setColor(swatch) {
+  const varName = swatch.dataset.var;
+  const val = swatch.dataset.val;
+  document.documentElement.style.setProperty(varName, val);
+  // Update active swatch in same container
+  swatch.closest('.color-swatches').querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+  swatch.classList.add('active');
+}
+
+function setAccent(swatch) {
+  const val = swatch.dataset.val;
+  document.documentElement.style.setProperty('--brand-primary', val);
+  // Darken for hover approximation
+  document.documentElement.style.setProperty('--sidebar-active-text', val);
+  swatch.closest('.color-swatches').querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+  swatch.classList.add('active');
+}
+
+// Compact sidebar
+function toggleCompactSidebar() {
+  const btn = document.getElementById('compactToggle');
+  sidebarCollapsed = !sidebarCollapsed;
+  document.getElementById('sidebar').classList.toggle('collapsed', sidebarCollapsed);
+  btn.classList.toggle('on', sidebarCollapsed);
+}
+function updateCompactToggle() {
+  document.getElementById('compactToggle').classList.toggle('on', sidebarCollapsed);
+}
+
+// Animations
+function toggleAnimations() {
+  const btn = document.getElementById('animToggle');
+  const enabled = !btn.classList.contains('on');
+  btn.classList.toggle('on', enabled);
+  document.documentElement.style.setProperty('--t-fast', enabled ? '0.15s ease' : '0s');
+  document.documentElement.style.setProperty('--t-med', enabled ? '0.25s ease' : '0s');
+  document.documentElement.style.setProperty('--t-slow', enabled ? '0.4s cubic-bezier(0.16,1,0.3,1)' : '0s');
+}
+
+function toggleHover() {
+  const btn = document.getElementById('hoverToggle');
+  btn.classList.toggle('on');
+}
+
+function resetSettings() {
+  document.documentElement.removeAttribute('style');
+  document.documentElement.setAttribute('data-theme','dark');
+  document.getElementById('themeTogglePanel').classList.remove('on');
+  document.getElementById('compactToggle').classList.remove('on');
+  document.getElementById('animToggle').classList.add('on');
+  document.getElementById('hoverToggle').classList.add('on');
+  document.getElementById('sidebar').classList.remove('collapsed');
+  sidebarCollapsed = false;
+  // Reset active swatches
+  document.querySelectorAll('.color-swatches .swatch').forEach((s,i,arr) => {
+    if(i===0) s.classList.add('active'); else s.classList.remove('active');
+  });
+}
+
+// ============================================================
+// CHARTS (Pure CSS/JS)
+// ============================================================
+function renderChart(containerId, heights, colors) {
+  const container = document.getElementById(containerId);
+  if(!container) return;
+  container.innerHTML = '';
+  heights.forEach((h, i) => {
+    const bar = document.createElement('div');
+    bar.className = 'chart-bar';
+    bar.style.height = h + '%';
+    bar.style.background = colors ? colors[i % colors.length] : 'linear-gradient(180deg,var(--brand-primary),var(--brand-secondary))';
+    bar.title = h + '%';
+    container.appendChild(bar);
+  });
+}
+
+window.addEventListener('load', () => {
+  renderChart('revenueChart', [45,60,38,72,55,80,68]);
+  renderChart('reportChart', [38,55,72,60,80,90]);
+  renderChart('analyticsChart', [10,8,12,30,55,75,90,85,70,60,45,35,80,95,88,70,50,35,20,15,12,10,8,9]);
+});
+
+// ============================================================
+// TABS
+// ============================================================
+document.querySelectorAll('.tabs').forEach(tabGroup => {
+  tabGroup.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      tabGroup.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+    });
+  });
+});
+
+// ============================================================
+// KEYBOARD SHORTCUTS
+// ============================================================
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape') {
+    document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open'));
+    document.querySelectorAll('.dropdown.open').forEach(d => d.classList.remove('open'));
+    closeSettings();
+    document.getElementById('notifPanel').classList.remove('open');
+  }
+});
+
+// ============================================================
+// RESPONSIVE: re-check on resize
+// ============================================================
+window.addEventListener('resize', () => {
+  if(!isMobile()) {
+    document.getElementById('sidebar').classList.remove('mobile-open');
+    document.getElementById('mobileOverlay').classList.remove('active');
+  }
+});
+</script>
+</body>
+</html>
