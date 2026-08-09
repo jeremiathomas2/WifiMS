@@ -18,7 +18,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('assets/css/wifi-manage.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/wifi-manage.css') }}?v={{ filemtime(public_path('assets/css/wifi-manage.css')) }}">
 </head>
 <body class="@yield('auth_body_class')">
     @php($authMode = trim($__env->yieldContent('auth_mode')))
@@ -63,6 +63,6 @@
         </div>
     @endif
 
-    <script src="{{ asset('assets/js/wifi-manage.js') }}"></script>
+    <script src="{{ asset('assets/js/wifi-manage.js') }}?v={{ filemtime(public_path('assets/js/wifi-manage.js')) }}"></script>
 </body>
 </html>

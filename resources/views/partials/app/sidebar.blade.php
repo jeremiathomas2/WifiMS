@@ -24,7 +24,7 @@
         <div class="nav-section">
             <div class="nav-section-label">Subscribers</div>
             <div class="nav-item {{ request()->routeIs('subscribers.*') ? 'open' : '' }}" id="ni-users">
-                <button type="button" class="nav-link" onclick="toggleSubmenu('ni-users', event)" data-tooltip="Users"><span class="nav-icon"><i class="fas fa-users"></i></span><span class="nav-label">Users</span><span class="nav-badge">247</span><span class="nav-arrow"><i class="fas fa-chevron-right"></i></span></button>
+                <button type="button" class="nav-link" onclick="toggleSubmenu('ni-users', event)" data-tooltip="Users"><span class="nav-icon"><i class="fas fa-users"></i></span><span class="nav-label">Users</span><span class="nav-badge">{{ number_format($sidebarSubscriberCount) }}</span><span class="nav-arrow"><i class="fas fa-chevron-right"></i></span></button>
                 <ul class="submenu">
                     <li><a href="{{ route('subscribers.index') }}" class="submenu-item {{ request()->routeIs('subscribers.index') ? 'active' : '' }}">All Users</a></li>
                     <li><a href="{{ route('subscribers.active') }}" class="submenu-item {{ request()->routeIs('subscribers.active') ? 'active' : '' }}">Active</a></li>
@@ -45,15 +45,18 @@
             <div class="nav-section-label">Billing</div>
             <div class="nav-item"><a href="{{ route('billing.payments') }}" class="nav-link {{ request()->routeIs('billing.payments') ? 'active' : '' }}" data-tooltip="Payments"><span class="nav-icon"><i class="fas fa-money-bill-wave"></i></span><span class="nav-label">Payments</span></a></div>
             <div class="nav-item"><a href="{{ route('billing.revenue') }}" class="nav-link {{ request()->routeIs('billing.revenue') ? 'active' : '' }}" data-tooltip="Revenue"><span class="nav-icon"><i class="fas fa-hand-holding-usd"></i></span><span class="nav-label">Revenue</span></a></div>
+            <div class="nav-item"><a href="{{ route('billing.refunds') }}" class="nav-link {{ request()->routeIs('billing.refunds') ? 'active' : '' }}" data-tooltip="Refunds"><span class="nav-icon"><i class="fas fa-rotate-left"></i></span><span class="nav-label">Refunds</span></a></div>
         </div>
         <div class="nav-section">
             <div class="nav-section-label">Network</div>
             <div class="nav-item"><a href="{{ route('network.devices') }}" class="nav-link {{ request()->routeIs('network.devices') ? 'active' : '' }}" data-tooltip="MikroTik Devices"><span class="nav-icon"><i class="fas fa-router"></i></span><span class="nav-label">MikroTik Devices</span></a></div>
+            <div class="nav-item"><a href="{{ route('network.interfaces') }}" class="nav-link {{ request()->routeIs('network.interfaces') ? 'active' : '' }}" data-tooltip="Interfaces"><span class="nav-icon"><i class="fas fa-network-wired"></i></span><span class="nav-label">Interfaces</span></a></div>
+            <div class="nav-item"><a href="{{ route('network.dhcp') }}" class="nav-link {{ request()->routeIs('network.dhcp') ? 'active' : '' }}" data-tooltip="DHCP"><span class="nav-icon"><i class="fas fa-diagram-project"></i></span><span class="nav-label">DHCP Leases</span></a></div>
+            <div class="nav-item"><a href="{{ route('network.hotspot-servers') }}" class="nav-link {{ request()->routeIs('network.hotspot-servers') ? 'active' : '' }}" data-tooltip="Hotspot Servers"><span class="nav-icon"><i class="fas fa-tower-broadcast"></i></span><span class="nav-label">Hotspot Servers</span></a></div>
+            <div class="nav-item"><a href="{{ route('network.hotspot-profiles') }}" class="nav-link {{ request()->routeIs('network.hotspot-profiles') ? 'active' : '' }}" data-tooltip="Hotspot Profiles"><span class="nav-icon"><i class="fas fa-layer-group"></i></span><span class="nav-label">Hotspot Profiles</span></a></div>
             <div class="nav-item {{ request()->routeIs('wireless.*') ? 'open' : '' }}" id="ni-wireless">
                 <button type="button" class="nav-link" onclick="toggleSubmenu('ni-wireless', event)" data-tooltip="Wireless"><span class="nav-icon"><i class="fas fa-wifi"></i></span><span class="nav-label">Wireless</span><span class="nav-arrow"><i class="fas fa-chevron-right"></i></span></button>
                 <ul class="submenu">
-                    <li><a href="{{ route('wireless.access-points') }}" class="submenu-item {{ request()->routeIs('wireless.access-points') ? 'active' : '' }}">Access Points</a></li>
-                    <li><a href="{{ route('wireless.ssid-management') }}" class="submenu-item {{ request()->routeIs('wireless.ssid-management') ? 'active' : '' }}">SSID Management</a></li>
                     <li><a href="{{ route('wireless.signal-monitor') }}" class="submenu-item {{ request()->routeIs('wireless.signal-monitor') ? 'active' : '' }}">Signal Monitor</a></li>
                 </ul>
             </div>
@@ -65,7 +68,18 @@
         <div class="nav-section">
             <div class="nav-section-label">System</div>
             <div class="nav-item"><a href="{{ route('reports.index') }}" class="nav-link {{ request()->routeIs('reports.index') ? 'active' : '' }}" data-tooltip="Reports"><span class="nav-icon"><i class="fas fa-file-chart-line"></i></span><span class="nav-label">Reports</span></a></div>
-            <div class="nav-item"><a href="{{ route('settings.general') }}" class="nav-link {{ request()->routeIs('settings.*') ? 'active' : '' }}" data-tooltip="Settings"><span class="nav-icon"><i class="fas fa-cog"></i></span><span class="nav-label">Settings</span></a></div>
+            <div class="nav-item"><a href="{{ route('portal.index') }}" target="_blank" rel="noopener" class="nav-link" data-tooltip="Customer Portal"><span class="nav-icon"><i class="fas fa-globe"></i></span><span class="nav-label">Customer Portal</span></a></div>
+            <div class="nav-item {{ request()->routeIs('settings.*') ? 'open' : '' }}" id="ni-settings">
+                <button type="button" class="nav-link" onclick="toggleSubmenu('ni-settings', event)" data-tooltip="Settings"><span class="nav-icon"><i class="fas fa-cog"></i></span><span class="nav-label">Settings</span><span class="nav-arrow"><i class="fas fa-chevron-right"></i></span></button>
+                <ul class="submenu">
+                    <li><a href="{{ route('settings.general') }}" class="submenu-item {{ request()->routeIs('settings.general') ? 'active' : '' }}">General</a></li>
+                    <li><a href="{{ route('settings.integrations') }}" class="submenu-item {{ request()->routeIs('settings.integrations') ? 'active' : '' }}">Integrations</a></li>
+                    <li><a href="{{ route('settings.sms-gateway') }}" class="submenu-item {{ request()->routeIs('settings.sms-gateway') ? 'active' : '' }}">SMS Gateway</a></li>
+                    <li><a href="{{ route('settings.email-notifications') }}" class="submenu-item {{ request()->routeIs('settings.email-notifications') ? 'active' : '' }}">Email Notifications</a></li>
+                    <li><a href="{{ route('settings.backup-restore') }}" class="submenu-item {{ request()->routeIs('settings.backup-restore') ? 'active' : '' }}">Backup & Restore</a></li>
+                    <li><a href="{{ route('settings.password') }}" class="submenu-item {{ request()->routeIs('settings.password') ? 'active' : '' }}">Change Password</a></li>
+                </ul>
+            </div>
             <div class="nav-item">
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf

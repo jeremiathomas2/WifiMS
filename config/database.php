@@ -31,7 +31,6 @@ return [
     */
 
     'connections' => [
-
         'sqlite' => [
             'driver' => 'sqlite',
             'url' => env('DB_URL'),
@@ -180,5 +179,7 @@ return [
         ],
 
     ],
+
+    'backup_binary' => env('DB_BACKUP_BINARY', 'mysqldump'),
 
 ];

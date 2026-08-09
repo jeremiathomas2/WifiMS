@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    'selcom' => [
+        'base_url' => env('SELCOM_BASE_URL', 'https://apigw.selcommobile.com'),
+        'key' => env('SELCOM_API_KEY'),
+        'secret' => env('SELCOM_API_SECRET'),
+        'vendor' => env('SELCOM_VENDOR'),
+    ],
+
 ];

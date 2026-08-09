@@ -7,36 +7,62 @@
 <div class="page-header">
     <div>
         <div class="page-title">Signal Monitor</div>
-        <div class="page-subtitle">Track RSSI, noise floor, and roaming quality.</div>
+        <div class="page-subtitle">Live wireless registrations from {{ $router?->name ?? 'the router' }}.</div>
     </div>
-    
+    <div class="page-actions">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="location.reload()"><i class="fas fa-rotate"></i> Refresh</button>
+    </div>
 </div>
-<div class="stats-grid"><div class="stat-card blue">
-    <div class="stat-icon blue"><i class="fas fa-circle-check"></i></div>
-    <div class="stat-label">Status</div>
-    <div class="stat-value">Healthy</div>
-    <div class="stat-change">Operational</div>
-</div><div class="stat-card green">
-    <div class="stat-icon green"><i class="fas fa-database"></i></div>
-    <div class="stat-label">Records</div>
-    <div class="stat-value">128</div>
-    <div class="stat-change">Current scope</div>
-</div><div class="stat-card yellow">
-    <div class="stat-icon yellow"><i class="fas fa-triangle-exclamation"></i></div>
-    <div class="stat-label">Alerts</div>
-    <div class="stat-value">3</div>
-    <div class="stat-change">Needs attention</div>
-</div><div class="stat-card purple">
-    <div class="stat-icon purple"><i class="fas fa-rotate"></i></div>
-    <div class="stat-label">Last Sync</div>
-    <div class="stat-value">09:14</div>
-    <div class="stat-change">Recent update</div>
-</div></div>
+
+@if ($error)
+    <div class="alert alert-warning"><i class="fas fa-triangle-exclamation"></i> {{ $error }}</div>
+@endif
+
+<div class="stats-grid">
+    <div class="stat-card blue">
+        <div class="stat-icon blue"><i class="fas fa-tower-broadcast"></i></div>
+        <div class="stat-label">Registrations</div>
+        <div class="stat-value">{{ count($rows) }}</div>
+        <div class="stat-change">Live total</div>
+    </div>
+    <div class="stat-card green">
+        <div class="stat-icon green"><i class="fas fa-signal"></i></div>
+        <div class="stat-label">Best RSSI</div>
+        <div class="stat-value">{{ collect($rows)->filter(fn ($r) => isset($r['signal-strength']) && is_numeric($r['signal-strength']))->max('signal-strength') ?? '—' }}</div>
+        <div class="stat-change">dBm</div>
+    </div>
+    <div class="stat-card yellow">
+        <div class="stat-icon yellow"><i class="fas fa-gauge-high"></i></div>
+        <div class="stat-label">Worst Signal</div>
+        <div class="stat-value">{{ collect($rows)->filter(fn ($r) => isset($r['signal-strength']) && is_numeric($r['signal-strength']))->min('signal-strength') ?? '—' }}</div>
+        <div class="stat-change">dBm</div>
+    </div>
+    <div class="stat-card purple">
+        <div class="stat-icon purple"><i class="fas fa-rotate"></i></div>
+        <div class="stat-label">Last Sync</div>
+        <div class="stat-value">{{ $synced_at ? $synced_at->format('H:i:s') : '—' }}</div>
+        <div class="stat-change">{{ $router?->name }}</div>
+    </div>
+</div>
+
 <div class="card" style="padding:0;overflow:hidden;">
     <div class="table-wrapper" style="border:none;">
         <table>
-            <thead><tr><th>Item</th><th>Owner</th><th>Updated</th><th>Status</th></tr></thead>
-            <tbody><tr><td>Primary queue</td><td>NOC Team</td><td>09:14</td><td><span class="badge badge-green">Good</span></td></tr><tr><td>Fallback policy</td><td>Ops Team</td><td>08:42</td><td><span class="badge badge-blue">Review</span></td></tr><tr><td>Automation hook</td><td>System</td><td>07:55</td><td><span class="badge badge-yellow">Pending</span></td></tr></tbody>
+            <thead><tr><th>Interface</th><th>MAC</th><th>Signal</th><th>Noise</th><th>SNR</th><th>Rate</th></tr></thead>
+            <tbody>
+                @forelse ($rows as $row)
+                    <tr>
+                        <td>{{ $row['interface'] ?? '' }}</td>
+                        <td><span class="mono">{{ $row['mac-address'] ?? '—' }}</span></td>
+                        <td>{{ $row['signal-strength'] ?? '—' }}</td>
+                        <td>{{ $row['signal-to-noise'] ?? $row['noise-floor'] ?? '—' }}</td>
+                        <td>{{ $row['signal-to-noise'] ?? '—' }}</td>
+                        <td>{{ $row['rate'] ?? '—' }}</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:24px;">No wireless registrations available.</td></tr>
+                @endforelse
+            </tbody>
         </table>
     </div>
 </div>

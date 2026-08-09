@@ -9,35 +9,34 @@
         <div class="page-title">Active Subscribers</div>
         <div class="page-subtitle">Monitor currently valid plans and connected devices.</div>
     </div>
-    
+    <div class="page-actions">
+        <button type="button" class="btn btn-primary btn-sm" onclick="openModal('addUserModal')"><i class="fas fa-user-plus"></i> Add User</button>
+    </div>
 </div>
-<div class="stats-grid"><div class="stat-card green">
-    <div class="stat-icon green"><i class="fas fa-user-check"></i></div>
-    <div class="stat-label">Active Accounts</div>
-    <div class="stat-value">1,108</div>
-    <div class="stat-change">Valid today</div>
-</div><div class="stat-card blue">
-    <div class="stat-icon blue"><i class="fas fa-broadcast-tower"></i></div>
-    <div class="stat-label">Connected Now</div>
-    <div class="stat-value">347</div>
-    <div class="stat-change">Live sessions</div>
-</div><div class="stat-card purple">
-    <div class="stat-icon purple"><i class="fas fa-mobile-screen"></i></div>
-    <div class="stat-label">Average Devices</div>
-    <div class="stat-value">1.8</div>
-    <div class="stat-change">Per account</div>
-</div><div class="stat-card yellow">
-    <div class="stat-icon yellow"><i class="fas fa-clock"></i></div>
-    <div class="stat-label">Expiring Today</div>
-    <div class="stat-value">42</div>
-    <div class="stat-change">Near renewal</div>
-</div></div>
+
 <div class="card" style="padding:0;overflow:hidden;">
     <div class="table-wrapper" style="border:none;">
         <table>
-            <thead><tr><th>User</th><th>Branch</th><th>Plan</th><th>Devices</th><th>Status</th></tr></thead>
-            <tbody><tr><td>John Mwenda</td><td>Main Campus</td><td>1 Day</td><td>2 / 3</td><td><span class="badge badge-green">Connected</span></td></tr><tr><td>Amina Khalid</td><td>Hostel A</td><td>1 Week</td><td>1 / 3</td><td><span class="badge badge-green">Connected</span></td></tr><tr><td>Grace Nkosi</td><td>Main Campus</td><td>1 Month</td><td>3 / 5</td><td><span class="badge badge-blue">Valid</span></td></tr></tbody>
+            <thead><tr><th>User</th><th>Phone</th><th>Branch</th><th>Plan</th><th>Expires</th><th>Status</th></tr></thead>
+            <tbody>
+                @forelse ($subscribers as $subscriber)
+                    @php
+                        $subscription = $subscriber->subscriptions()->where('status', 'active')->where('expires_at', '>', now())->latest('expires_at')->first();
+                    @endphp
+                    <tr>
+                        <td>{{ $subscriber->name }}</td>
+                        <td>{{ $subscriber->phone }}</td>
+                        <td>{{ $subscriber->branch?->name ?? '—' }}</td>
+                        <td>{{ $subscription?->package?->name ?? '—' }}</td>
+                        <td>{{ $subscription?->expires_at?->format('M d H:i') ?? '—' }}</td>
+                        <td><span class="badge badge-green">Active</span></td>
+                    </tr>
+                @empty
+                    <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:24px;">No active subscribers.</td></tr>
+                @endforelse
+            </tbody>
         </table>
     </div>
+    <div style="padding:12px 20px;">{{ $subscribers->links() }}</div>
 </div>
 @endsection

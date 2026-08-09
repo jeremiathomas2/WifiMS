@@ -21,7 +21,7 @@
             <button type="button" class="user-avatar" onclick="toggleDropdown('userDropdown')">{{ $initials }}</button>
             <div class="dropdown-menu">
                 <a href="{{ route('settings.general') }}" class="dropdown-item"><i class="fas fa-user"></i> Profile</a>
-                <a href="{{ route('password.reset') }}" class="dropdown-item"><i class="fas fa-key"></i> Change Password</a>
+                <a href="{{ route('settings.password') }}" class="dropdown-item"><i class="fas fa-key"></i> Change Password</a>
                 <div class="dropdown-divider"></div>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf

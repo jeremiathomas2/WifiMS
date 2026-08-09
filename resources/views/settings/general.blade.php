@@ -9,35 +9,31 @@
         <div class="page-title">General Settings</div>
         <div class="page-subtitle">Control company profile, timezone, and defaults.</div>
     </div>
-    
 </div>
-<div class="stats-grid"><div class="stat-card blue">
-    <div class="stat-icon blue"><i class="fas fa-circle-check"></i></div>
-    <div class="stat-label">Status</div>
-    <div class="stat-value">Healthy</div>
-    <div class="stat-change">Operational</div>
-</div><div class="stat-card green">
-    <div class="stat-icon green"><i class="fas fa-database"></i></div>
-    <div class="stat-label">Records</div>
-    <div class="stat-value">128</div>
-    <div class="stat-change">Current scope</div>
-</div><div class="stat-card yellow">
-    <div class="stat-icon yellow"><i class="fas fa-triangle-exclamation"></i></div>
-    <div class="stat-label">Alerts</div>
-    <div class="stat-value">3</div>
-    <div class="stat-change">Needs attention</div>
-</div><div class="stat-card purple">
-    <div class="stat-icon purple"><i class="fas fa-rotate"></i></div>
-    <div class="stat-label">Last Sync</div>
-    <div class="stat-value">09:14</div>
-    <div class="stat-change">Recent update</div>
-</div></div>
-<div class="card" style="padding:0;overflow:hidden;">
-    <div class="table-wrapper" style="border:none;">
-        <table>
-            <thead><tr><th>Item</th><th>Owner</th><th>Updated</th><th>Status</th></tr></thead>
-            <tbody><tr><td>Primary queue</td><td>NOC Team</td><td>09:14</td><td><span class="badge badge-green">Good</span></td></tr><tr><td>Fallback policy</td><td>Ops Team</td><td>08:42</td><td><span class="badge badge-blue">Review</span></td></tr><tr><td>Automation hook</td><td>System</td><td>07:55</td><td><span class="badge badge-yellow">Pending</span></td></tr></tbody>
-        </table>
+
+<form method="POST" action="{{ route('settings.general.store') }}" class="card" style="max-width:640px;">
+    @csrf
+    <div class="card-header">
+        <div>
+            <div class="card-title">Company Profile</div>
+        </div>
     </div>
-</div>
+    <div class="mb-12"><label class="form-label">Company Name</label><input class="form-control" type="text" name="settings[company.name]" value="{{ \App\Models\Setting::get('company.name', 'OnLink Net') }}"></div>
+    <div class="mb-12"><label class="form-label">City</label><input class="form-control" type="text" name="settings[company.city]" value="{{ \App\Models\Setting::get('company.city', 'Mwanza, Tanzania') }}"></div>
+    <div class="mb-12"><label class="form-label">Currency</label>
+        <select class="form-control" name="settings[payment.currency]">
+            <option value="TZS" @selected(\App\Models\Setting::get('payment.currency', 'TZS') === 'TZS')>TZS</option>
+            <option value="KES" @selected(\App\Models\Setting::get('payment.currency', 'TZS') === 'KES')>KES</option>
+            <option value="USD" @selected(\App\Models\Setting::get('payment.currency', 'TZS') === 'USD')>USD</option>
+        </select>
+    </div>
+    <div class="mb-12"><label class="form-label">Timezone</label>
+        <select class="form-control" name="settings[app.timezone]">
+            @foreach (timezone_identifiers_list() as $tz)
+                <option value="{{ $tz }}" @selected(config('app.timezone') === $tz)>{{ $tz }}</option>
+            @endforeach
+        </select>
+    </div>
+    <button type="submit" class="btn btn-primary">Save Settings</button>
+</form>
 @endsection

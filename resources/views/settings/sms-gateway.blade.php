@@ -9,35 +9,29 @@
         <div class="page-title">SMS Gateway</div>
         <div class="page-subtitle">Configure provider credentials and delivery behavior.</div>
     </div>
-    
 </div>
-<div class="stats-grid"><div class="stat-card blue">
-    <div class="stat-icon blue"><i class="fas fa-circle-check"></i></div>
-    <div class="stat-label">Status</div>
-    <div class="stat-value">Healthy</div>
-    <div class="stat-change">Operational</div>
-</div><div class="stat-card green">
-    <div class="stat-icon green"><i class="fas fa-database"></i></div>
-    <div class="stat-label">Records</div>
-    <div class="stat-value">128</div>
-    <div class="stat-change">Current scope</div>
-</div><div class="stat-card yellow">
-    <div class="stat-icon yellow"><i class="fas fa-triangle-exclamation"></i></div>
-    <div class="stat-label">Alerts</div>
-    <div class="stat-value">3</div>
-    <div class="stat-change">Needs attention</div>
-</div><div class="stat-card purple">
-    <div class="stat-icon purple"><i class="fas fa-rotate"></i></div>
-    <div class="stat-label">Last Sync</div>
-    <div class="stat-value">09:14</div>
-    <div class="stat-change">Recent update</div>
-</div></div>
-<div class="card" style="padding:0;overflow:hidden;">
-    <div class="table-wrapper" style="border:none;">
-        <table>
-            <thead><tr><th>Item</th><th>Owner</th><th>Updated</th><th>Status</th></tr></thead>
-            <tbody><tr><td>Primary queue</td><td>NOC Team</td><td>09:14</td><td><span class="badge badge-green">Good</span></td></tr><tr><td>Fallback policy</td><td>Ops Team</td><td>08:42</td><td><span class="badge badge-blue">Review</span></td></tr><tr><td>Automation hook</td><td>System</td><td>07:55</td><td><span class="badge badge-yellow">Pending</span></td></tr></tbody>
-        </table>
+
+<form method="POST" action="{{ route('settings.sms-gateway.store') }}" class="card" style="max-width:640px;">
+    @csrf
+    <div class="card-header">
+        <div>
+            <div class="card-title">Provider</div>
+            <div class="card-subtitle">Choose the active SMS driver. 'Log' writes messages to the log for development.</div>
+        </div>
     </div>
-</div>
+    <div class="mb-12"><label class="form-label">Driver</label>
+        <select class="form-control" name="settings[sms.provider]">
+            <option value="log" @selected(\App\Models\Setting::get('sms.provider', 'log') === 'log')>Log (development)</option>
+            <option value="africastalking" @selected(\App\Models\Setting::get('sms.provider') === 'africastalking')>Africa's Talking</option>
+            <option value="beem" @selected(\App\Models\Setting::get('sms.provider') === 'beem')>Beem Africa</option>
+            <option value="none" @selected(\App\Models\Setting::get('sms.provider') === 'none')>Disabled</option>
+        </select>
+    </div>
+    <div class="mb-12"><label class="form-label">Username</label><input class="form-control" type="text" name="settings[sms.username]" value="{{ \App\Models\Setting::get('sms.username', 'onlink') }}" placeholder="Africa's Talking username"></div>
+    <div class="mb-12"><label class="form-label">API Key</label><input class="form-control" type="text" name="settings[sms.api_key]" value="{{ \App\Models\Setting::get('sms.api_key') }}"></div>
+    <div class="mb-12"><label class="form-label">API Secret</label><input class="form-control" type="text" name="settings[sms.api_secret]" value="{{ \App\Models\Setting::get('sms.api_secret') }}" placeholder="Beem secret key"></div>
+    <div class="mb-12"><label class="form-label">Sender ID</label><input class="form-control" type="text" name="settings[sms.sender_id]" value="{{ \App\Models\Setting::get('sms.sender_id', 'ONLINK') }}"></div>
+    <div class="mb-12"><label class="form-label">Expiry Reminder Hours Before</label><input class="form-control" type="number" name="settings[sms.remind_hours_before]" value="{{ \App\Models\Setting::get('sms.remind_hours_before', 24) }}"></div>
+    <button type="submit" class="btn btn-primary">Save Settings</button>
+</form>
 @endsection

@@ -9,35 +9,63 @@
         <div class="page-title">Analytics</div>
         <div class="page-subtitle">Deep insights into network and subscription performance.</div>
     </div>
-    
 </div>
-<div class="stats-grid"><div class="stat-card blue">
-    <div class="stat-icon blue"><i class="fas fa-clock"></i></div>
-    <div class="stat-label">Avg Session Duration</div>
-    <div class="stat-value">3.4h</div>
-    <div class="stat-change">5% this week</div>
-</div><div class="stat-card green">
-    <div class="stat-icon green"><i class="fas fa-redo"></i></div>
-    <div class="stat-label">Renewal Rate</div>
-    <div class="stat-value">74%</div>
-    <div class="stat-change">2.1% vs last month</div>
-</div><div class="stat-card yellow">
-    <div class="stat-icon yellow"><i class="fas fa-tachometer-alt"></i></div>
-    <div class="stat-label">Avg Bandwidth</div>
-    <div class="stat-value">6.2 Mbps</div>
-    <div class="stat-change">Within target</div>
-</div><div class="stat-card purple">
-    <div class="stat-icon purple"><i class="fas fa-user-plus"></i></div>
-    <div class="stat-label">New Users / Day</div>
-    <div class="stat-value">18</div>
-    <div class="stat-change">3 more than avg</div>
-</div></div>
+
+<div class="stats-grid">
+    <div class="stat-card blue">
+        <div class="stat-icon blue"><i class="fas fa-clock"></i></div>
+        <div class="stat-label">Avg Session Duration</div>
+        <div class="stat-value">{{ $stats['avg_session_minutes'] }}h</div>
+        <div class="stat-change">Estimated from plans</div>
+    </div>
+    <div class="stat-card green">
+        <div class="stat-icon green"><i class="fas fa-redo"></i></div>
+        <div class="stat-label">Renewal Rate</div>
+        <div class="stat-value">{{ $stats['renewal_rate'] }}%</div>
+        <div class="stat-change">Subscribers with 2+ plans</div>
+    </div>
+    <div class="stat-card purple">
+        <div class="stat-icon purple"><i class="fas fa-user-plus"></i></div>
+        <div class="stat-label">New Users Today</div>
+        <div class="stat-value">{{ $stats['new_users_today'] }}</div>
+        <div class="stat-change">Signups today</div>
+    </div>
+    <div class="stat-card yellow">
+        <div class="stat-icon yellow"><i class="fas fa-bolt"></i></div>
+        <div class="stat-label">Peak Hour</div>
+        <div class="stat-value">{{ $stats['peak_hour'] }}</div>
+        <div class="stat-change">Last 30 days</div>
+    </div>
+</div>
+
 <div class="card" style="padding:0;overflow:hidden;">
-    <div class="table-wrapper" style="border:none;">
-        <table>
-            <thead><tr><th>Metric</th><th>Today</th><th>Trend</th><th>Note</th></tr></thead>
-            <tbody><tr><td>Peak hour users</td><td>412</td><td><span class="badge badge-green">Up</span></td><td>19:00 - 22:00</td></tr><tr><td>Renewals</td><td>96</td><td><span class="badge badge-blue">Stable</span></td><td>Daily users convert best</td></tr><tr><td>Failures</td><td>4</td><td><span class="badge badge-yellow">Watch</span></td><td>Mostly payment retries</td></tr></tbody>
-        </table>
+    <div class="card-header" style="padding:16px 20px 0;">
+        <div>
+            <div class="card-title">Last 7 Days</div>
+            <div class="card-subtitle">Signups and successful payments per day.</div>
+        </div>
+    </div>
+    <div class="chart-legend">
+        <span class="chart-legend-item"><span class="legend-dot" style="background:linear-gradient(180deg,#4ade80,#16a34a);"></span>Signups</span>
+        <span class="chart-legend-item"><span class="legend-dot" style="background:linear-gradient(180deg,var(--brand-primary),var(--brand-secondary));"></span>Payments</span>
+    </div>
+    <div class="chart-group">
+        @php
+            $max = max(1, max($last7->max('signups'), $last7->max('payments')));
+        @endphp
+        @foreach ($last7 as $index => $row)
+            <div class="chart-col" title="{{ $row['label'] }} — {{ $row['signups'] }} signups, {{ $row['payments'] }} payments">
+                <div class="chart-values" style="display:flex;gap:4px;width:100%;max-width:56px;">
+                    <div class="chart-value" style="flex:1;text-align:center;">{{ $row['signups'] }}</div>
+                    <div class="chart-value" style="flex:1;text-align:center;">{{ $row['payments'] }}</div>
+                </div>
+                <div class="chart-bars-group">
+                    <div class="chart-bar signup" style="height:{{ $row['signups'] > 0 ? ($row['signups'] / $max) * 100 : 0 }}%;"></div>
+                    <div class="chart-bar payment" style="height:{{ $row['payments'] > 0 ? ($row['payments'] / $max) * 100 : 0 }}%;"></div>
+                </div>
+                <div class="chart-day">{{ $row['label'] }}</div>
+            </div>
+        @endforeach
     </div>
 </div>
 @endsection

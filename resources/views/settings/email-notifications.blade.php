@@ -9,35 +9,29 @@
         <div class="page-title">Email Notifications</div>
         <div class="page-subtitle">Set templates, sender identity, and triggers.</div>
     </div>
-    
 </div>
-<div class="stats-grid"><div class="stat-card blue">
-    <div class="stat-icon blue"><i class="fas fa-circle-check"></i></div>
-    <div class="stat-label">Status</div>
-    <div class="stat-value">Healthy</div>
-    <div class="stat-change">Operational</div>
-</div><div class="stat-card green">
-    <div class="stat-icon green"><i class="fas fa-database"></i></div>
-    <div class="stat-label">Records</div>
-    <div class="stat-value">128</div>
-    <div class="stat-change">Current scope</div>
-</div><div class="stat-card yellow">
-    <div class="stat-icon yellow"><i class="fas fa-triangle-exclamation"></i></div>
-    <div class="stat-label">Alerts</div>
-    <div class="stat-value">3</div>
-    <div class="stat-change">Needs attention</div>
-</div><div class="stat-card purple">
-    <div class="stat-icon purple"><i class="fas fa-rotate"></i></div>
-    <div class="stat-label">Last Sync</div>
-    <div class="stat-value">09:14</div>
-    <div class="stat-change">Recent update</div>
-</div></div>
-<div class="card" style="padding:0;overflow:hidden;">
-    <div class="table-wrapper" style="border:none;">
-        <table>
-            <thead><tr><th>Item</th><th>Owner</th><th>Updated</th><th>Status</th></tr></thead>
-            <tbody><tr><td>Primary queue</td><td>NOC Team</td><td>09:14</td><td><span class="badge badge-green">Good</span></td></tr><tr><td>Fallback policy</td><td>Ops Team</td><td>08:42</td><td><span class="badge badge-blue">Review</span></td></tr><tr><td>Automation hook</td><td>System</td><td>07:55</td><td><span class="badge badge-yellow">Pending</span></td></tr></tbody>
-        </table>
+
+<form method="POST" action="{{ route('settings.email-notifications.store') }}" class="card" style="max-width:640px;">
+    @csrf
+    <div class="card-header">
+        <div>
+            <div class="card-title">Sender</div>
+        </div>
     </div>
-</div>
+    <div class="mb-12"><label class="form-label">From Address</label><input class="form-control" type="email" name="settings[email.from_address]" value="{{ \App\Models\Setting::get('email.from_address', 'no-reply@onlink.test') }}"></div>
+    <div class="mb-12"><label class="form-label">From Name</label><input class="form-control" type="text" name="settings[email.from_name]" value="{{ \App\Models\Setting::get('email.from_name', 'OnLink Net') }}"></div>
+    <div class="mb-12">
+        <label class="auth-checkbox">
+            <input type="checkbox" name="settings[email.receipts_enabled]" value="1" @checked(\App\Models\Setting::get('email.receipts_enabled') == 1)>
+            <span>Send payment receipts by email</span>
+        </label>
+    </div>
+    <div class="mb-12">
+        <label class="auth-checkbox">
+            <input type="checkbox" name="settings[email.expiry_reminders_enabled]" value="1" @checked(\App\Models\Setting::get('email.expiry_reminders_enabled') == 1)>
+            <span>Send expiry reminders by email</span>
+        </label>
+    </div>
+    <button type="submit" class="btn btn-primary">Save Settings</button>
+</form>
 @endsection

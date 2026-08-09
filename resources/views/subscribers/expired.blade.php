@@ -9,35 +9,34 @@
         <div class="page-title">Expired Subscribers</div>
         <div class="page-subtitle">Review renewals, churn risk, and reactivation queue.</div>
     </div>
-    
+    <div class="page-actions">
+        <a href="{{ route('billing.payments') }}" class="btn btn-primary btn-sm"><i class="fas fa-money-bill-wave"></i> Record Payment</a>
+    </div>
 </div>
-<div class="stats-grid"><div class="stat-card yellow">
-    <div class="stat-icon yellow"><i class="fas fa-calendar-xmark"></i></div>
-    <div class="stat-label">Expired Today</div>
-    <div class="stat-value">18</div>
-    <div class="stat-change">Newly expired</div>
-</div><div class="stat-card blue">
-    <div class="stat-icon blue"><i class="fas fa-comments"></i></div>
-    <div class="stat-label">Under Follow-up</div>
-    <div class="stat-value">12</div>
-    <div class="stat-change">Waiting response</div>
-</div><div class="stat-card green">
-    <div class="stat-icon green"><i class="fas fa-rotate-left"></i></div>
-    <div class="stat-label">Recovered</div>
-    <div class="stat-value">9</div>
-    <div class="stat-change">Renewed today</div>
-</div><div class="stat-card purple">
-    <div class="stat-icon purple"><i class="fas fa-wallet"></i></div>
-    <div class="stat-label">Value at Risk</div>
-    <div class="stat-value">TZS 31K</div>
-    <div class="stat-change">Potential renewals</div>
-</div></div>
+
 <div class="card" style="padding:0;overflow:hidden;">
     <div class="table-wrapper" style="border:none;">
         <table>
-            <thead><tr><th>User</th><th>Expired</th><th>Branch</th><th>Last Plan</th><th>Action</th></tr></thead>
-            <tbody><tr><td>Rehema Hassan</td><td>Today 07:20</td><td>Hostel B</td><td>1 Hour</td><td><button class="btn btn-primary btn-sm">Renew</button></td></tr><tr><td>Issa Malima</td><td>Yesterday 22:30</td><td>Main Campus</td><td>1 Day</td><td><button class="btn btn-secondary btn-sm">Send SMS</button></td></tr><tr><td>Fatma Yusuf</td><td>Yesterday 11:05</td><td>Hostel A</td><td>1 Week</td><td><button class="btn btn-primary btn-sm">Renew</button></td></tr></tbody>
+            <thead><tr><th>User</th><th>Phone</th><th>Branch</th><th>Last Plan</th><th>Expired</th><th>Action</th></tr></thead>
+            <tbody>
+                @forelse ($subscribers as $subscriber)
+                    @php
+                        $subscription = $subscriber->subscriptions()->latest('expires_at')->first();
+                    @endphp
+                    <tr>
+                        <td>{{ $subscriber->name }}</td>
+                        <td>{{ $subscriber->phone }}</td>
+                        <td>{{ $subscriber->branch?->name ?? '—' }}</td>
+                        <td>{{ $subscription?->package?->name ?? '—' }}</td>
+                        <td>{{ $subscription?->expires_at?->format('M d H:i') ?? '—' }}</td>
+                        <td><a class="btn btn-primary btn-sm" href="{{ route('billing.payments') }}">Renew</a></td>
+                    </tr>
+                @empty
+                    <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:24px;">No expired subscribers.</td></tr>
+                @endforelse
+            </tbody>
         </table>
     </div>
+    <div style="padding:12px 20px;">{{ $subscribers->links() }}</div>
 </div>
 @endsection

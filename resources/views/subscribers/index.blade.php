@@ -9,35 +9,86 @@
         <div class="page-title">All Subscribers</div>
         <div class="page-subtitle">Manage all registered users and their access.</div>
     </div>
-    <div class="page-actions"><button type="button" class="btn btn-primary btn-sm" onclick="openModal('addUserModal')"><i class="fas fa-user-plus"></i> Add User</button></div>
+    <div class="page-actions">
+        <button type="button" class="btn btn-primary btn-sm" onclick="openModal('addUserModal')"><i class="fas fa-user-plus"></i> Add User</button>
+    </div>
 </div>
-<div class="stats-grid"><div class="stat-card green">
-    <div class="stat-icon green"><i class="fas fa-user-check"></i></div>
-    <div class="stat-label">Active Accounts</div>
-    <div class="stat-value">1,108</div>
-    <div class="stat-change">86% of subscribers</div>
-</div><div class="stat-card yellow">
-    <div class="stat-icon yellow"><i class="fas fa-clock"></i></div>
-    <div class="stat-label">Expiring Today</div>
-    <div class="stat-value">42</div>
-    <div class="stat-change">Send reminders</div>
-</div><div class="stat-card purple">
-    <div class="stat-icon purple"><i class="fas fa-mobile-screen"></i></div>
-    <div class="stat-label">Average Devices</div>
-    <div class="stat-value">1.8</div>
-    <div class="stat-change">Per account</div>
-</div><div class="stat-card blue">
-    <div class="stat-icon blue"><i class="fas fa-user-plus"></i></div>
-    <div class="stat-label">New Signups</div>
-    <div class="stat-value">18</div>
-    <div class="stat-change">Since morning</div>
-</div></div>
+
+@php
+    $activeSubs = $counts['active'];
+    $total = $counts['total'];
+@endphp
+
+<div class="stats-grid">
+    <div class="stat-card green">
+        <div class="stat-icon green"><i class="fas fa-user-check"></i></div>
+        <div class="stat-label">Active Accounts</div>
+        <div class="stat-value">{{ number_format($activeSubs) }}</div>
+        <div class="stat-change">{{ $total > 0 ? round(($activeSubs / $total) * 100) : 0 }}% of subscribers</div>
+    </div>
+    <div class="stat-card yellow">
+        <div class="stat-icon yellow"><i class="fas fa-clock"></i></div>
+        <div class="stat-label">Expired</div>
+        <div class="stat-value">{{ number_format($counts['expired']) }}</div>
+        <div class="stat-change">Awaiting renewal</div>
+    </div>
+    <div class="stat-card purple">
+        <div class="stat-icon purple"><i class="fas fa-mobile-screen"></i></div>
+        <div class="stat-label">Total Records</div>
+        <div class="stat-value">{{ number_format($total) }}</div>
+        <div class="stat-change">All subscribers</div>
+    </div>
+    <div class="stat-card blue">
+        <div class="stat-icon blue"><i class="fas fa-building"></i></div>
+        <div class="stat-label">Branches</div>
+        <div class="stat-value">{{ $branches->count() }}</div>
+        <div class="stat-change">Covered sites</div>
+    </div>
+</div>
+
 <div class="card" style="padding:0;overflow:hidden;">
+    <form method="GET" action="{{ route('subscribers.index') }}" class="flex gap-8" style="padding:16px 20px 0;">
+        <input class="form-control" type="text" name="search" value="{{ request('search') }}" placeholder="Search by name, phone or email" style="max-width:320px;">
+        <select class="form-control" name="branch_id" style="max-width:200px;">
+            <option value="">All branches</option>
+            @foreach ($branches as $branch)
+                <option value="{{ $branch->id }}" @selected(request('branch_id') == $branch->id)>{{ $branch->name }}</option>
+            @endforeach
+        </select>
+        <button class="btn btn-secondary btn-sm" type="submit"><i class="fas fa-filter"></i> Filter</button>
+    </form>
     <div class="table-wrapper" style="border:none;">
         <table>
-            <thead><tr><th>User</th><th>Plan</th><th>Expiry</th><th>Branch</th><th>Status</th></tr></thead>
-            <tbody><tr><td>John Mwenda</td><td>1 Day</td><td>Jun 16 09:14</td><td>Main Campus</td><td><span class="badge badge-green">Active</span></td></tr><tr><td>Amina Khalid</td><td>1 Week</td><td>Jun 22 08:45</td><td>Hostel A</td><td><span class="badge badge-green">Active</span></td></tr><tr><td>Rehema Hassan</td><td>-</td><td>Expired</td><td>Hostel B</td><td><span class="badge badge-red">Expired</span></td></tr></tbody>
+            <thead><tr><th>User</th><th>Phone</th><th>Plan</th><th>Expiry</th><th>Branch</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+                @forelse ($subscribers as $subscriber)
+                    @php
+                        $subscription = $subscriber->subscriptions()->latest('expires_at')->first();
+                        $active = $subscription !== null && $subscription->isActive();
+                    @endphp
+                    <tr>
+                        <td>{{ $subscriber->name }}</td>
+                        <td>{{ $subscriber->phone }}</td>
+                        <td>{{ $subscription?->package?->name ?? '—' }}</td>
+                        <td>{{ $subscription?->expires_at?->format('M d H:i') ?? '—' }}</td>
+                        <td>{{ $subscriber->branch?->name ?? '—' }}</td>
+                        <td>
+                            <span class="badge {{ $active ? 'badge-green' : 'badge-red' }}">{{ $active ? 'Active' : 'Expired' }}</span>
+                        </td>
+                        <td>
+                            <form method="POST" action="{{ route('subscribers.destroy', $subscriber) }}" onsubmit="return confirm('Delete {{ $subscriber->name }}?');">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:24px;">No subscribers found.</td></tr>
+                @endforelse
+            </tbody>
         </table>
     </div>
+    <div style="padding:12px 20px;">{{ $subscribers->links() }}</div>
 </div>
 @endsection
