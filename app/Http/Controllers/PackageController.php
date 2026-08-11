@@ -22,11 +22,11 @@ class PackageController extends Controller
 
     public function store(PackageRequest $request): RedirectResponse
     {
-        Package::create($request->validated());
+        Package::create($request->validated() + ['is_active' => true]);
 
         return redirect()
             ->route('subscriptions.packages')
-            ->with('status', 'Package created.');
+            ->with('status', 'Package created and visible on the customer portal.');
     }
 
     public function update(PackageRequest $request, Package $package): RedirectResponse
@@ -36,6 +36,15 @@ class PackageController extends Controller
         return redirect()
             ->route('subscriptions.packages')
             ->with('status', "Package {$package->name} updated.");
+    }
+
+    public function toggle(Package $package): RedirectResponse
+    {
+        $package->update(['is_active' => ! $package->is_active]);
+
+        return redirect()
+            ->route('subscriptions.packages')
+            ->with('status', "Package {$package->name} is now ".($package->is_active ? 'visible' : 'hidden').' on the customer portal.');
     }
 
     public function destroy(Package $package): RedirectResponse

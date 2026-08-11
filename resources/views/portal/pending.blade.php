@@ -12,9 +12,13 @@
         :root {
             --brand-primary: #3b82f6;
             --brand-secondary: #06b6d4;
-            --bg: #0d1117;
-            --card-bg: #161b27;
-            --card-border: rgba(255, 255, 255, .08);
+            --neu-bg: #161b27;
+            --neu-surface: #1e2535;
+            --neu-light: rgba(255, 255, 255, .09);
+            --neu-dark: rgba(0, 0, 0, .55);
+            --neu-shadow-lg: 8px 8px 20px var(--neu-dark), -8px -8px 20px var(--neu-light);
+            --neu-shadow-sm: 5px 5px 10px var(--neu-dark), -5px -5px 10px var(--neu-light);
+            --neu-shadow-inset: inset 4px 4px 9px var(--neu-dark), inset -4px -4px 9px var(--neu-light);
             --text-primary: #f1f5f9;
             --text-secondary: #94a3b8;
             --text-muted: #64748b;
@@ -24,7 +28,7 @@
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
             font-family: 'Inter', sans-serif;
-            background: var(--bg);
+            background: var(--neu-bg);
             color: var(--text-primary);
             font-size: 14px;
             line-height: 1.6;
@@ -37,19 +41,20 @@
         .pay-card {
             width: 100%;
             max-width: 420px;
-            background: var(--card-bg);
-            border: 1px solid var(--card-border);
-            border-radius: 16px;
-            padding: 28px 24px;
+            background: var(--neu-surface);
+            border: none;
+            border-radius: 24px;
+            padding: 30px 26px;
             text-align: center;
+            box-shadow: var(--neu-shadow-lg);
         }
         .pay-icon {
-            width: 64px;
-            height: 64px;
+            width: 68px;
+            height: 68px;
             margin: 0 auto 18px;
             border-radius: 50%;
-            background: rgba(59, 130, 246, .15);
-            border: 2px solid var(--brand-primary);
+            background: var(--neu-surface);
+            box-shadow: var(--neu-shadow-sm);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -57,14 +62,15 @@
             font-size: 26px;
         }
         .pay-icon .fa-spinner { font-size: 28px; }
-        .pay-icon.done { background: rgba(34, 197, 94, .15); border-color: var(--green); color: var(--green); }
-        .pay-icon.failed { background: rgba(239, 68, 68, .15); border-color: var(--red); color: var(--red); }
+        .pay-icon.done { background: rgba(34, 197, 94, .1); box-shadow: var(--neu-shadow-inset), 0 0 0 2px var(--green); color: var(--green); }
+        .pay-icon.failed { background: rgba(239, 68, 68, .1); box-shadow: var(--neu-shadow-inset), 0 0 0 2px var(--red); color: var(--red); }
         .pay-card h1 { font-size: 19px; font-weight: 700; }
         .pay-card p { color: var(--text-secondary); font-size: 13px; margin-top: 8px; }
         .pay-summary {
             display: flex; align-items: center; justify-content: space-between; gap: 10px;
-            background: var(--bg); border: 1px solid var(--card-border); border-radius: 12px;
+            background: var(--neu-surface); border: none; border-radius: 14px;
             padding: 12px 16px; margin: 18px 0;
+            box-shadow: var(--neu-shadow-inset);
         }
         .pay-summary .label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .6px; }
         .pay-summary .value { font-size: 15px; font-weight: 700; }
@@ -72,17 +78,21 @@
         .pay-status { font-size: 12px; color: var(--text-muted); margin-top: 14px; min-height: 18px; }
         .pay-status a { color: var(--brand-primary); text-decoration: none; }
         .alert {
-            padding: 11px 14px; border-radius: 10px; font-size: 13px; margin-top: 14px;
+            padding: 11px 14px; border-radius: 12px; font-size: 13px; margin-top: 14px;
             border: 1px solid; display: none; align-items: center; gap: 8px; text-align: left;
         }
-        .alert-error { background: rgba(239, 68, 68, .1); color: var(--red); border-color: rgba(239, 68, 68, .25); }
+        .alert-error { background: rgba(239, 68, 68, .12); color: var(--red); border-color: rgba(239, 68, 68, .3); }
         .btn {
             display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-            margin-top: 16px; padding: 11px 18px; border-radius: 10px; border: none;
+            margin-top: 16px; padding: 11px 18px; border-radius: 14px; border: none;
             font-size: 14px; font-weight: 600; cursor: pointer; color: #fff;
             background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary));
+            box-shadow: var(--neu-shadow-sm);
+            transition: transform .16s ease, box-shadow .2s ease;
             display: none;
         }
+        .btn:hover { transform: translateY(-2px); box-shadow: var(--neu-shadow-lg); }
+        .btn:active { transform: translateY(1px); box-shadow: var(--neu-shadow-inset); }
     </style>
 </head>
 <body>

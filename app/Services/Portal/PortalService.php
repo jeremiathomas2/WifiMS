@@ -27,6 +27,19 @@ class PortalService
 
     public function findOrCreateSubscriber(string $phone): Subscriber
     {
+        if (str_starts_with($phone, 'guest-')) {
+            return Subscriber::firstOrCreate(
+                ['phone' => $phone],
+                [
+                    'name' => 'Guest (Voucher)',
+                    'phone' => $phone,
+                    'status' => 'active',
+                    'device_limit' => 1,
+                    'notes' => 'Created via customer portal voucher',
+                ]
+            );
+        }
+
         $phone = $this->normalizePhone($phone);
 
         $subscriber = Subscriber::query()->where('phone', $phone)->first();
@@ -119,6 +132,10 @@ class PortalService
      */
     public function connectWithVoucher(string $phone, string $pin): Subscription
     {
+        if (trim($phone) === '') {
+            $phone = 'guest-'.strtoupper(substr(md5(strtoupper($pin)), 0, 12));
+        }
+
         $subscriber = $this->findOrCreateSubscriber($phone);
 
         $subscription = $this->vouchers->redeem($pin, $subscriber);

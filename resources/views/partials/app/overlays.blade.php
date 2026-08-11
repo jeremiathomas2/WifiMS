@@ -48,8 +48,46 @@
                 <div class="mb-12"><label class="form-label">Speed Limit (Mbps)</label><input class="form-control" type="number" step="0.01" name="speed_limit_mbps" placeholder="5"></div>
                 <div class="mb-12"><label class="form-label">Device Limit</label><input class="form-control" type="number" name="device_limit" value="1" min="1" max="20"></div>
                 <div class="mb-12"><label class="form-label">Hotspot Profile</label><input class="form-control" type="text" name="hotspot_profile" placeholder="daily"></div>
+                <div class="mb-12"><label class="auth-checkbox"><input type="checkbox" name="is_active" value="1" checked><span>Visible on customer portal</span></label></div>
             </div>
             <div class="modal-footer"><button type="button" class="btn btn-secondary" onclick="closeModal('addPlanModal')">Cancel</button><button type="submit" class="btn btn-primary">Create Package</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="modal-overlay" id="editPlanModal">
+    <div class="modal">
+        <form method="POST" id="editPlanForm" action="#">
+            @csrf
+            @method('PUT')
+            <input type="hidden" name="package_id" value="">
+            <div class="modal-header"><div class="modal-title">Edit Subscription Package</div><button type="button" class="modal-close" onclick="closeModal('editPlanModal')"><i class="fas fa-times"></i></button></div>
+            <div class="modal-body">
+                <div class="mb-12"><label class="form-label">Package Name</label><input class="form-control" type="text" name="name" required></div>
+                <div class="mb-12"><label class="form-label">Price (TZS)</label><input class="form-control" type="number" name="price" step="0.01" required></div>
+                <div class="mb-12"><label class="form-label">Duration</label>
+                    <div class="flex gap-8">
+                        <input class="form-control" type="number" name="duration_value" min="1" style="max-width:120px;">
+                        <select class="form-control" name="duration_unit">
+                            <option value="hour">Hours</option>
+                            <option value="day">Days</option>
+                            <option value="week">Weeks</option>
+                            <option value="month">Months</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mb-12"><label class="form-label">Speed Limit (Mbps)</label><input class="form-control" type="number" step="0.01" name="speed_limit_mbps"></div>
+                <div class="mb-12"><label class="form-label">Device Limit</label><input class="form-control" type="number" name="device_limit" min="1" max="20"></div>
+                <div class="mb-12"><label class="form-label">Hotspot Profile</label><input class="form-control" type="text" name="hotspot_profile"></div>
+                <div class="mb-12"><label class="form-label">Description</label><input class="form-control" type="text" name="description" maxlength="255"></div>
+                <div class="mb-12">
+                    <label class="auth-checkbox"><input type="hidden" name="is_active" value="0"><input type="checkbox" name="is_active" id="edit_is_active" value="1"><span>Visible on customer portal</span></label>
+                </div>
+                <div class="mb-12">
+                    <label class="auth-checkbox"><input type="hidden" name="is_featured" value="0"><input type="checkbox" name="is_featured" id="edit_is_featured" value="1"><span>Featured (Popular badge)</span></label>
+                </div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-secondary" onclick="closeModal('editPlanModal')">Cancel</button><button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save Changes</button></div>
         </form>
     </div>
 </div>

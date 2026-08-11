@@ -70,6 +70,7 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/packages', [PackageController::class, 'index'])->name('packages');
         Route::post('/packages', [PackageController::class, 'store'])->name('packages.store');
         Route::put('/packages/{package}', [PackageController::class, 'update'])->name('packages.update');
+        Route::post('/packages/{package}/toggle', [PackageController::class, 'toggle'])->name('packages.toggle');
         Route::delete('/packages/{package}', [PackageController::class, 'destroy'])->name('packages.destroy');
     });
 

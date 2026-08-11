@@ -13,14 +13,16 @@
             --brand-primary: #3b82f6;
             --brand-secondary: #06b6d4;
             --brand-accent: #8b5cf6;
-            --bg: #0d1117;
-            --card-bg: #161b27;
-            --card-border: rgba(255, 255, 255, .08);
+            --neu-bg: #161b27;
+            --neu-surface: #1e2535;
+            --neu-light: rgba(255, 255, 255, .09);
+            --neu-dark: rgba(0, 0, 0, .55);
+            --neu-shadow-lg: 8px 8px 20px var(--neu-dark), -8px -8px 20px var(--neu-light);
+            --neu-shadow-sm: 5px 5px 10px var(--neu-dark), -5px -5px 10px var(--neu-light);
+            --neu-shadow-inset: inset 4px 4px 9px var(--neu-dark), inset -4px -4px 9px var(--neu-light);
             --text-primary: #f1f5f9;
             --text-secondary: #94a3b8;
             --text-muted: #64748b;
-            --input-bg: #1e2535;
-            --input-border: rgba(255, 255, 255, .1);
             --green: #22c55e;
             --red: #ef4444;
             --gold: #f59e0b;
@@ -28,7 +30,7 @@
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
             font-family: 'Inter', sans-serif;
-            background: var(--bg);
+            background: var(--neu-bg);
             color: var(--text-primary);
             font-size: 14px;
             line-height: 1.6;
@@ -39,19 +41,21 @@
             align-items: center;
             gap: 12px;
             padding: 14px 20px;
-            border-bottom: 1px solid var(--card-border);
-            background: #0f172a;
+            background: var(--neu-surface);
+            border-bottom: 1px solid rgba(255, 255, 255, .04);
+            box-shadow: var(--neu-shadow-sm);
         }
         .portal-logo {
-            width: 38px;
-            height: 38px;
-            border-radius: 10px;
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
             background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary));
             display: flex;
             align-items: center;
             justify-content: center;
             color: #fff;
             font-size: 16px;
+            box-shadow: var(--neu-shadow-sm), 0 6px 16px rgba(59, 130, 246, .35);
         }
         .portal-brand-name { font-weight: 700; font-size: 15px; }
         .portal-brand-tag { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
@@ -63,54 +67,81 @@
 
         .portal-section { margin-top: 28px; }
         .portal-section-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
-        .portal-section-head i { width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: rgba(59, 130, 246, .15); color: var(--brand-primary); }
+        .portal-section-head i {
+            width: 32px; height: 32px; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            background: var(--neu-surface); color: var(--brand-primary); box-shadow: var(--neu-shadow-sm);
+        }
         .portal-section-head h2 { font-size: 15px; font-weight: 700; }
         .portal-section-head span { font-size: 12px; color: var(--text-muted); }
 
-        .plan-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+        .plan-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
         .plan-card {
             position: relative;
-            background: var(--card-bg);
-            border: 1px solid var(--card-border);
-            border-radius: 14px;
+            background: var(--neu-surface);
+            border: none;
+            border-radius: 18px;
             padding: 18px;
             cursor: pointer;
+            box-shadow: var(--neu-shadow-sm);
+            transition: box-shadow .2s ease, transform .16s ease;
         }
         .plan-card input { position: absolute; opacity: 0; pointer-events: none; }
-        .plan-card.selected { border-color: var(--brand-primary); box-shadow: 0 0 0 1px var(--brand-primary), 0 8px 24px rgba(59, 130, 246, .18); }
-        .plan-card.featured { border-color: var(--brand-primary); background: linear-gradient(135deg, rgba(59, 130, 246, .1), rgba(6, 182, 212, .05)); }
+        .plan-card:hover { box-shadow: var(--neu-shadow-lg); transform: translateY(-2px); }
+        .plan-card:active { box-shadow: var(--neu-shadow-inset); transform: translateY(1px); }
+        .plan-card.selected {
+            background: linear-gradient(145deg, var(--neu-surface), #1a2233);
+            box-shadow: var(--neu-shadow-inset), 0 0 0 1px rgba(59, 130, 246, .5);
+        }
+        .plan-card.selected .plan-name { color: var(--brand-secondary); }
+        .plan-card.featured { box-shadow: var(--neu-shadow-lg), 0 0 0 1px rgba(59, 130, 246, .22); }
         .plan-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-        .plan-name { font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .6px; }
-        .plan-badge { background: var(--brand-primary); color: #fff; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+        .plan-name { font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .6px; transition: color .2s ease; }
+        .plan-badge { background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary)); color: #fff; font-size: 10px; font-weight: 600; padding: 3px 9px; border-radius: 999px; box-shadow: var(--neu-shadow-sm); }
         .plan-price { font-size: 30px; font-weight: 800; margin: 10px 0 2px; }
         .plan-currency { font-size: 13px; color: var(--text-muted); vertical-align: super; font-weight: 600; }
         .plan-duration { font-size: 13px; color: var(--text-secondary); }
         .plan-desc { font-size: 12px; color: var(--text-muted); margin-top: 10px; }
         .plan-check {
-            position: absolute; top: 14px; right: 14px; width: 20px; height: 20px;
-            border-radius: 50%; border: 2px solid var(--card-border); display: flex; align-items: center; justify-content: center;
-            color: transparent; font-size: 10px;
+            position: absolute; top: 14px; right: 14px; width: 22px; height: 22px;
+            border-radius: 50%; background: var(--neu-surface); box-shadow: var(--neu-shadow-sm);
+            display: flex; align-items: center; justify-content: center;
+            color: transparent; font-size: 10px; transition: all .2s ease;
         }
-        .plan-card.selected .plan-check { background: var(--brand-primary); border-color: var(--brand-primary); color: #fff; }
+        .plan-card.selected .plan-check {
+            background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary));
+            box-shadow: var(--neu-shadow-sm), 0 4px 12px rgba(59, 130, 246, .45);
+            color: #fff;
+        }
 
-        .portal-card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 14px; padding: 20px; }
+        .portal-card {
+            background: var(--neu-surface);
+            border: none;
+            border-radius: 24px;
+            padding: 22px;
+            box-shadow: var(--neu-shadow-lg);
+        }
         .field { margin-bottom: 14px; }
         .field label { display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; }
         .field input {
             width: 100%;
-            padding: 11px 14px;
-            background: var(--input-bg);
-            border: 1px solid var(--input-border);
-            border-radius: 10px;
+            padding: 12px 16px;
+            background: var(--neu-surface);
+            border: none;
+            border-radius: 14px;
+            box-shadow: var(--neu-shadow-inset);
             color: var(--text-primary);
             font-size: 14px;
             outline: none;
+            transition: box-shadow .2s ease;
         }
-        .field input:focus { border-color: var(--brand-primary); }
-        .field .hint { font-size: 11px; color: var(--text-muted); margin-top: 5px; }
+        .field input::placeholder { color: var(--text-muted); }
+        .field input:focus { box-shadow: var(--neu-shadow-inset), 0 0 0 3px rgba(59, 130, 246, .28); }
+        .field .hint { font-size: 11px; color: var(--text-muted); margin-top: 6px; }
         .selected-plan-row {
             display: flex; align-items: center; justify-content: space-between; gap: 10px;
-            background: var(--input-bg); border: 1px solid var(--input-border); border-radius: 10px; padding: 10px 14px; margin-bottom: 14px;
+            background: var(--neu-surface); border: none; border-radius: 14px; padding: 12px 16px; margin-bottom: 16px;
+            box-shadow: var(--neu-shadow-inset);
         }
         .selected-plan-row .sp-name { font-weight: 700; font-size: 14px; }
         .selected-plan-row .sp-meta { font-size: 12px; color: var(--text-muted); }
@@ -118,23 +149,26 @@
 
         .btn {
             display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-            width: 100%; padding: 12px 16px; border-radius: 10px; border: none;
+            width: 100%; padding: 13px 16px; border-radius: 14px; border: none;
             font-size: 14px; font-weight: 600; cursor: pointer; color: #fff;
+            box-shadow: var(--neu-shadow-sm);
+            transition: transform .16s ease, box-shadow .2s ease;
         }
         .btn-pay { background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary)); }
         .btn-voucher { background: linear-gradient(135deg, var(--green), #16a34a); }
-        .btn:active { opacity: .85; }
-        .btn:disabled { opacity: .55; cursor: not-allowed; }
+        .btn:hover { transform: translateY(-2px); box-shadow: var(--neu-shadow-lg); }
+        .btn:active { transform: translateY(1px); box-shadow: var(--neu-shadow-inset); }
+        .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
 
         .or-divider { display: flex; align-items: center; gap: 12px; color: var(--text-muted); font-size: 12px; text-transform: uppercase; letter-spacing: 1px; margin: 26px 0; }
-        .or-divider:before, .or-divider:after { content: ''; flex: 1; height: 1px; background: var(--card-border); }
+        .or-divider:before, .or-divider:after { content: ''; flex: 1; height: 1px; background: var(--neu-dark); }
 
         .alert {
-            padding: 11px 14px; border-radius: 10px; font-size: 13px; margin-bottom: 14px;
+            padding: 11px 14px; border-radius: 12px; font-size: 13px; margin-bottom: 14px;
             border: 1px solid; display: flex; align-items: center; gap: 8px;
         }
-        .alert-error { background: rgba(239, 68, 68, .1); color: var(--red); border-color: rgba(239, 68, 68, .25); }
-        .alert-success { background: rgba(34, 197, 94, .1); color: var(--green); border-color: rgba(34, 197, 94, .25); }
+        .alert-error { background: rgba(239, 68, 68, .12); color: var(--red); border-color: rgba(239, 68, 68, .3); }
+        .alert-success { background: rgba(34, 197, 94, .12); color: var(--green); border-color: rgba(34, 197, 94, .3); }
 
         .portal-footer { text-align: center; color: var(--text-muted); font-size: 12px; padding: 24px 20px 36px; }
         @media (min-width: 720px) {
@@ -257,12 +291,6 @@
 
             <div class="portal-card">
                 <div class="field">
-                    <label for="voucher_phone">Phone Number</label>
-                    <input type="tel" name="phone" id="voucher_phone" inputmode="tel" autocomplete="tel"
-                           placeholder="07XX XXX XXX" value="{{ old('phone') }}" required>
-                </div>
-
-                <div class="field">
                     <label for="voucher_pin">Voucher PIN</label>
                     <input type="text" name="pin" id="voucher_pin" autocomplete="off" maxlength="20"
                            placeholder="XXXX-XXXX-XXXX" value="{{ old('pin') }}" required>
@@ -314,14 +342,15 @@
         cards.forEach(function (card) {
             var input = card.querySelector('input[name="package_id"]');
             card.addEventListener('click', function () {
-                if (input) {
-                    input.checked = true;
-                    refreshSelected(input);
-                }
+                if (!input) return;
+                input.checked = true;
+                cards.forEach(function (other) { other.classList.remove('selected'); });
+                card.classList.add('selected');
+                refreshSelected(input);
             });
-            cards.forEach(function (other) { other.classList.remove('selected'); });
-            card.classList.add('selected');
-            refreshSelected(input);
+            if (input && input.checked) {
+                refreshSelected(input);
+            }
         });
     }());
 </script>

@@ -12,20 +12,22 @@
         :root {
             --brand-primary: #3b82f6;
             --brand-secondary: #06b6d4;
-            --bg: #0d1117;
-            --card-bg: #161b27;
-            --card-border: rgba(255, 255, 255, .08);
+            --neu-bg: #161b27;
+            --neu-surface: #1e2535;
+            --neu-light: rgba(255, 255, 255, .09);
+            --neu-dark: rgba(0, 0, 0, .55);
+            --neu-shadow-lg: 8px 8px 20px var(--neu-dark), -8px -8px 20px var(--neu-light);
+            --neu-shadow-sm: 5px 5px 10px var(--neu-dark), -5px -5px 10px var(--neu-light);
+            --neu-shadow-inset: inset 4px 4px 9px var(--neu-dark), inset -4px -4px 9px var(--neu-light);
             --text-primary: #f1f5f9;
             --text-secondary: #94a3b8;
             --text-muted: #64748b;
-            --input-bg: #1e2535;
-            --input-border: rgba(255, 255, 255, .1);
             --green: #22c55e;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
             font-family: 'Inter', sans-serif;
-            background: var(--bg);
+            background: var(--neu-bg);
             color: var(--text-primary);
             font-size: 14px;
             line-height: 1.6;
@@ -38,14 +40,15 @@
         .ok-card {
             width: 100%;
             max-width: 440px;
-            background: var(--card-bg);
-            border: 1px solid var(--card-border);
-            border-radius: 16px;
-            padding: 28px 24px;
+            background: var(--neu-surface);
+            border: none;
+            border-radius: 24px;
+            padding: 30px 26px;
+            box-shadow: var(--neu-shadow-lg);
         }
         .ok-badge {
-            width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 50%;
-            background: rgba(34, 197, 94, .15); border: 2px solid var(--green);
+            width: 68px; height: 68px; margin: 0 auto 16px; border-radius: 50%;
+            background: var(--neu-surface); box-shadow: var(--neu-shadow-sm), 0 0 0 2px var(--green);
             display: flex; align-items: center; justify-content: center;
             color: var(--green); font-size: 26px;
         }
@@ -54,16 +57,18 @@
         .ok-details { margin-top: 20px; }
         .ok-detail {
             display: flex; align-items: center; justify-content: space-between; gap: 12px;
-            padding: 11px 14px; background: var(--input-bg); border: 1px solid var(--input-border);
-            border-radius: 10px; margin-bottom: 10px;
+            padding: 11px 14px; background: var(--neu-surface); border: none;
+            border-radius: 12px; margin-bottom: 10px;
+            box-shadow: var(--neu-shadow-inset);
         }
         .ok-detail .lbl { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .6px; }
         .ok-detail .val { font-size: 14px; font-weight: 700; }
         .ok-detail .val.mono { font-family: 'JetBrains Mono', monospace; letter-spacing: 1px; color: var(--brand-secondary); font-weight: 600; }
         .ok-pin-box {
-            margin-top: 18px; padding: 16px; border-radius: 12px; text-align: center;
-            background: linear-gradient(135deg, rgba(59, 130, 246, .12), rgba(6, 182, 212, .06));
-            border: 1px dashed var(--brand-primary);
+            margin-top: 18px; padding: 16px; border-radius: 14px; text-align: center;
+            background: linear-gradient(135deg, rgba(59, 130, 246, .14), rgba(6, 182, 212, .08));
+            border: 1px dashed rgba(59, 130, 246, .5);
+            box-shadow: var(--neu-shadow-inset);
         }
         .ok-pin-box .lbl { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 6px; }
         .ok-pin-box .pin {
@@ -72,16 +77,21 @@
         }
         .ok-note {
             margin-top: 16px; font-size: 12px; color: var(--text-secondary); text-align: center;
-            background: var(--input-bg); border: 1px solid var(--input-border); border-radius: 10px; padding: 12px;
+            background: var(--neu-surface); border: none; border-radius: 12px; padding: 12px;
+            box-shadow: var(--neu-shadow-inset);
         }
         .ok-note strong { color: var(--green); }
         .btn {
             display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-            margin-top: 18px; padding: 12px 16px; border-radius: 10px; border: none;
+            margin-top: 18px; padding: 12px 16px; border-radius: 14px; border: none;
             font-size: 14px; font-weight: 600; cursor: pointer; color: #fff; text-decoration: none;
             background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary));
+            box-shadow: var(--neu-shadow-sm);
+            transition: transform .16s ease, box-shadow .2s ease;
             width: 100%;
         }
+        .btn:hover { transform: translateY(-2px); box-shadow: var(--neu-shadow-lg); }
+        .btn:active { transform: translateY(1px); box-shadow: var(--neu-shadow-inset); }
     </style>
 </head>
 <body>

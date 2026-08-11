@@ -5,7 +5,7 @@
 @section('auth_body_class', 'auth-login-page')
 
 @section('content')
-<div class="auth-card auth-card-glass">
+<div class="auth-card auth-card-neu">
     <div class="auth-login-brand">
         <div class="auth-login-logo"><i class="fas fa-wifi"></i></div>
         <div>
@@ -45,6 +45,7 @@
                 <div class="input-icon">
                     <i class="fas fa-lock"></i>
                     <input class="form-control auth-input" id="password" name="password" type="password" placeholder="At least 8 characters" required>
+                    <button type="button" class="auth-password-toggle" onclick="togglePassword('password', this)" aria-label="Show password" title="Show password"><i class="fas fa-eye"></i></button>
                 </div>
             </div>
 
@@ -53,6 +54,7 @@
                 <div class="input-icon">
                     <i class="fas fa-lock"></i>
                     <input class="form-control auth-input" id="password_confirmation" name="password_confirmation" type="password" placeholder="Repeat password" required>
+                    <button type="button" class="auth-password-toggle" onclick="togglePassword('password_confirmation', this)" aria-label="Show password" title="Show password"><i class="fas fa-eye"></i></button>
                 </div>
             </div>
         </div>

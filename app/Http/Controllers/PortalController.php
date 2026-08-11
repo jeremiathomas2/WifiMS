@@ -41,12 +41,12 @@ class PortalController extends Controller
     public function voucher(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'phone' => ['required', 'string'],
+            'phone' => ['nullable', 'string'],
             'pin' => ['required', 'string', 'max:20'],
         ]);
 
         try {
-            $subscription = $this->portal->connectWithVoucher($validated['phone'], $validated['pin']);
+            $subscription = $this->portal->connectWithVoucher((string) ($validated['phone'] ?? ''), $validated['pin']);
         } catch (RuntimeException $e) {
             return back()->withInput()->withErrors(['voucher' => $e->getMessage()]);
         }

@@ -106,6 +106,87 @@ class CoreWorkflowTest extends TestCase
         $this->assertDatabaseHas('packages', ['name' => 'Weekly', 'price' => 8000]);
     }
 
+    public function test_created_package_appears_on_customer_portal(): void
+    {
+        $user = $this->admin();
+
+        $this->actingAs($user)->post('/subscriptions/packages', [
+            'name' => 'Portal Plan',
+            'price' => 1500,
+            'duration_unit' => 'day',
+            'duration_value' => 1,
+        ])->assertRedirect('/subscriptions/packages');
+
+        $package = Package::where('name', 'Portal Plan')->first();
+
+        $this->assertTrue((bool) $package->is_active);
+        $this->get('/portal')->assertOk()->assertSee('Portal Plan');
+    }
+
+    public function test_package_toggle_controls_portal_visibility(): void
+    {
+        $user = $this->admin();
+        $package = $this->package();
+
+        $this->actingAs($user)
+            ->post("/subscriptions/packages/{$package->id}/toggle")
+            ->assertRedirect('/subscriptions/packages');
+
+        $this->assertFalse((bool) $package->refresh()->is_active);
+        $this->get('/portal')->assertOk()->assertSee('No packages are available right now', false);
+
+        $this->actingAs($user)
+            ->post("/subscriptions/packages/{$package->id}/toggle");
+
+        $this->assertTrue((bool) $package->refresh()->is_active);
+        $this->get('/portal')->assertOk()->assertSee($package->name);
+    }
+
+    public function test_package_update_route_updates_package(): void
+    {
+        $user = $this->admin();
+        $package = $this->package();
+
+        $this->actingAs($user)->put("/subscriptions/packages/{$package->id}", [
+            'name' => 'Daily Plus',
+            'price' => 2500,
+            'duration_unit' => 'day',
+            'duration_value' => 1,
+            'speed_limit_mbps' => 10,
+            'device_limit' => 3,
+            'is_active' => '0',
+            'is_featured' => '1',
+        ])->assertRedirect('/subscriptions/packages');
+
+        $package->refresh();
+
+        $this->assertSame('Daily Plus', $package->name);
+        $this->assertEquals(2500, (float) $package->price);
+        $this->assertSame(10.0, (float) $package->speed_limit_mbps);
+        $this->assertSame(3, $package->device_limit);
+        $this->assertFalse((bool) $package->is_active);
+        $this->assertTrue((bool) $package->is_featured);
+        $this->get('/portal')->assertOk()->assertSee('No packages are available right now', false);
+    }
+
+    public function test_packages_page_renders_view_switcher_and_edit_controls(): void
+    {
+        $user = $this->admin();
+        $package = $this->package();
+
+        $this->actingAs($user)
+            ->get('/subscriptions/packages')
+            ->assertOk()
+            ->assertSee('view-switch', false)
+            ->assertSee('setPackagesView', false)
+            ->assertSee('openEditPackageModal', false)
+            ->assertSee('packagesListView', false)
+            ->assertSee('packageTableSearch', false)
+            ->assertSee('packageStatusFilter', false)
+            ->assertSee('data-sort="price"', false)
+            ->assertSee($package->name);
+    }
+
     public function test_voucher_batch_generation_and_redemption(): void
     {
         $user = $this->admin();
