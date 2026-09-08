@@ -51,7 +51,7 @@ class VoucherService
      *
      * @throws \RuntimeException When generation runs out of unique pins.
      */
-    public function generateSingle(Package $package, ?string $notes = null): Voucher
+    public function generateSingle(Package $package, ?string $notes = null, ?int $paymentId = null): Voucher
     {
         $pin = $this->generatePin();
 
@@ -62,6 +62,7 @@ class VoucherService
             'pin' => $pin,
             'status' => 'unused',
             'notes' => $notes,
+            'payment_id' => $paymentId,
         ]);
     }
 

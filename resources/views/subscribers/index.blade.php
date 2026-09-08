@@ -59,12 +59,14 @@
     </form>
     <div class="table-wrapper" style="border:none;">
         <table>
-            <thead><tr><th>User</th><th>Phone</th><th>Plan</th><th>Expiry</th><th>Branch</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th>User</th><th>Phone</th><th>Plan</th><th>Expiry</th><th>Branch</th><th>Status</th><th>Speed Cap</th><th></th></tr></thead>
             <tbody>
                 @forelse ($subscribers as $subscriber)
                     @php
                         $subscription = $subscriber->subscriptions()->latest('expires_at')->first();
                         $active = $subscription !== null && $subscription->isActive();
+                        $status = $subscriber->status === 'blocked' ? 'Blocked' : ($subscriber->status === 'suspended' ? 'Suspended' : ($active ? 'Active' : 'Expired'));
+                        $statusClass = $subscriber->status === 'blocked' ? 'badge-red' : ($subscriber->status === 'suspended' ? 'badge-yellow' : ($active ? 'badge-green' : 'badge-gray'));
                     @endphp
                     <tr>
                         <td>{{ $subscriber->name }}</td>
@@ -73,18 +75,38 @@
                         <td>{{ $subscription?->expires_at?->format('M d H:i') ?? '—' }}</td>
                         <td>{{ $subscriber->branch?->name ?? '—' }}</td>
                         <td>
-                            <span class="badge {{ $active ? 'badge-green' : 'badge-red' }}">{{ $active ? 'Active' : 'Expired' }}</span>
+                            <span class="badge {{ $statusClass }}">{{ $status }}</span>
                         </td>
+                        <td>{{ $subscriber->speed_limit_mbps !== null ? number_format((float) $subscriber->speed_limit_mbps, 2).' Mbps' : '—' }}</td>
                         <td>
-                            <form method="POST" action="{{ route('subscribers.destroy', $subscriber) }}" onsubmit="return confirm('Delete {{ $subscriber->name }}?');">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>
-                            </form>
+                            @if (auth()->user()->isAdmin())
+                                <div class="flex gap-4" style="gap:4px;">
+                                    @if ($subscriber->status === 'blocked')
+                                        <form method="POST" action="{{ route('subscribers.unblock', $subscriber) }}">
+                                            @csrf
+                                            <button type="submit" class="btn btn-secondary btn-sm" title="Unblock"><i class="fas fa-unlock"></i></button>
+                                        </form>
+                                    @else
+                                        <form method="POST" action="{{ route('subscribers.block', $subscriber) }}" onsubmit="return confirm('Block {{ $subscriber->name }} and kick live sessions?');">
+                                            @csrf
+                                            <button type="submit" class="btn btn-secondary btn-sm" title="Block"><i class="fas fa-ban"></i></button>
+                                        </form>
+                                    @endif
+                                    <form method="POST" action="{{ route('subscribers.kick', $subscriber) }}" onsubmit="return confirm('Kick live sessions for {{ $subscriber->name }}?');">
+                                        @csrf
+                                        <button type="submit" class="btn btn-secondary btn-sm" title="Kick sessions"><i class="fas fa-user-slash"></i></button>
+                                    </form>
+                                    <form method="POST" action="{{ route('subscribers.destroy', $subscriber) }}" onsubmit="return confirm('Delete {{ $subscriber->name }}?');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>
+                                    </form>
+                                </div>
+                            @endif
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:24px;">No subscribers found.</td></tr>
+                    <tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:24px;">No subscribers found.</td></tr>
                 @endforelse
             </tbody>
         </table>

@@ -69,6 +69,7 @@ class PortalController extends Controller
         $validated = $request->validate([
             'phone' => ['required', 'string'],
             'package_id' => ['required', 'exists:packages,id'],
+            'auto_renew' => ['sometimes', 'boolean'],
         ]);
 
         $package = Package::findOrFail($validated['package_id']);
@@ -79,7 +80,11 @@ class PortalController extends Controller
 
         try {
             $subscriber = $this->portal->findOrCreateSubscriber($validated['phone']);
-            ['payment' => $payment] = $this->portal->initiatePayment($subscriber, $package);
+            ['payment' => $payment] = $this->portal->initiatePayment(
+                $subscriber,
+                $package,
+                $request->boolean('auto_renew'),
+            );
         } catch (RuntimeException $e) {
             return back()->withInput()->withErrors(['pay' => $e->getMessage()]);
         }
@@ -91,6 +96,7 @@ class PortalController extends Controller
     {
         return view('portal.pending', [
             'payment' => $payment,
+            'token' => $this->portal->accessTokenFor($payment),
             'company' => Setting::get('company.name', 'OnLink Net'),
             'currency' => (string) config('payment.currency', 'TZS'),
         ]);
@@ -98,6 +104,13 @@ class PortalController extends Controller
 
     public function status(Request $request, Payment $payment): JsonResponse
     {
+        $expected = $this->portal->accessTokenFor($payment);
+        $provided = (string) $request->string('token');
+
+        if (! hash_equals($expected, $provided)) {
+            abort(403, 'Invalid access token.');
+        }
+
         if ($payment->status !== Payment::STATUS_SUCCESS) {
             try {
                 $status = $this->gateway->verify($payment);

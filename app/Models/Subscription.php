@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Subscription extends Model
 {
@@ -17,6 +18,9 @@ class Subscription extends Model
         'expires_at',
         'status',
         'amount',
+        'auto_renew',
+        'provision_status',
+        'last_provision_attempt_at',
     ];
 
     protected function casts(): array
@@ -25,6 +29,7 @@ class Subscription extends Model
             'starts_at' => 'datetime',
             'expires_at' => 'datetime',
             'amount' => 'decimal:2',
+            'auto_renew' => 'boolean',
         ];
     }
 
@@ -36,6 +41,11 @@ class Subscription extends Model
     public function package(): BelongsTo
     {
         return $this->belongsTo(Package::class);
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
     }
 
     public function isActive(): bool

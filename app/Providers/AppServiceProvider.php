@@ -7,6 +7,7 @@ use App\Services\Payments\PaymentGateway;
 use App\Services\Payments\SelcomPaymentGateway;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use RuntimeException;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -16,9 +17,14 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(PaymentGateway::class, function (): PaymentGateway {
-            return match (config('payment.gateway', 'fake')) {
+            $driver = (string) config('payment.gateway', 'fake');
+
+            return match ($driver) {
                 'selcom' => new SelcomPaymentGateway,
-                default => new FakePaymentGateway,
+                'fake' => $this->app->environment('production')
+                    ? throw new RuntimeException('The "fake" payment gateway is disabled in production. Set PAYMENT_GATEWAY=selcom.')
+                    : new FakePaymentGateway,
+                default => throw new RuntimeException("Unknown payment gateway [{$driver}]."),
             };
         });
     }

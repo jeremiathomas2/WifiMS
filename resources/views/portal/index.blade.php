@@ -264,6 +264,13 @@
                     <div class="hint">You will receive an M-Pesa prompt. Confirm it to activate your internet.</div>
                 </div>
 
+                <div class="field">
+                    <label class="consent">
+                        <input type="checkbox" name="auto_renew" value="1" {{ old('auto_renew') ? 'checked' : '' }}>
+                        <span>Renew my subscription automatically when it expires. I understand I can stop this any time by contacting us.</span>
+                    </label>
+                </div>
+
                 @error('pay')
                     <div class="alert alert-error"><i class="fas fa-exclamation-circle"></i> {{ $message }}</div>
                 @enderror

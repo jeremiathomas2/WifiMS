@@ -17,6 +17,7 @@ class Voucher extends Model
         'pin',
         'status',
         'notes',
+        'payment_id',
         'used_by_subscriber_id',
         'redeemed_subscription_id',
         'used_at',
@@ -43,6 +44,11 @@ class Voucher extends Model
     public function usedBy(): BelongsTo
     {
         return $this->belongsTo(Subscriber::class, 'used_by_subscriber_id');
+    }
+
+    public function payment(): BelongsTo
+    {
+        return $this->belongsTo(Payment::class, 'payment_id');
     }
 
     public function scopeUnused($query)

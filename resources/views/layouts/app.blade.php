@@ -30,6 +30,7 @@
         @include('partials.app.footer')
     </div>
     @include('partials.app.overlays')
+    @stack('scripts')
     <script src="{{ asset('assets/js/wifi-manage.js') }}?v={{ filemtime(public_path('assets/js/wifi-manage.js')) }}"></script>
 </body>
 </html>

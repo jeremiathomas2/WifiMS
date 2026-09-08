@@ -34,6 +34,13 @@
             @endforeach
         </select>
     </div>
+    <div class="mb-12">
+        <input type="hidden" name="settings[auth.registration_enabled]" value="0">
+        <label class="form-label" style="display:flex;align-items:center;gap:8px;">
+            <input type="checkbox" name="settings[auth.registration_enabled]" value="1" @checked(\App\Models\Setting::get('auth.registration_enabled', 0) === '1')>
+            Allow self-registration of operator accounts
+        </label>
+    </div>
     <button type="submit" class="btn btn-primary">Save Settings</button>
 </form>
 @endsection

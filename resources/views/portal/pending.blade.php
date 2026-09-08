@@ -128,7 +128,7 @@
 
 <script>
     (function () {
-        var url = '{{ route('portal.status', ['payment' => $payment->id]) }}';
+        var url = '{{ route('portal.status', ['payment' => $payment->id, 'token' => $token]) }}';
         var attempts = 0;
         var MAX_ATTEMPTS = 30;
         var icon = document.getElementById('payIcon');

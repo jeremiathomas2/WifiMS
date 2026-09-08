@@ -80,4 +80,21 @@ class Payment extends Model
             'paid_at' => $status === 'success' ? now() : $this->paid_at,
         ]);
     }
+
+    /**
+     * Atomically transition this payment from a given status to success.
+     * Returns false when another request already claimed it, which is the
+     * primitive that makes payment completion idempotent under concurrency
+     * (callback webhooks racing the portal polling endpoint).
+     */
+    public function claimForProcessing(string $fromStatus = self::STATUS_PENDING): bool
+    {
+        return (bool) static::query()
+            ->whereKey($this->id)
+            ->where('status', $fromStatus)
+            ->update([
+                'status' => self::STATUS_SUCCESS,
+                'paid_at' => now(),
+            ]);
+    }
 }

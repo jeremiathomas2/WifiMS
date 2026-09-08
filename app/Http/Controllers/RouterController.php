@@ -5,20 +5,19 @@ namespace App\Http\Controllers;
 use App\Http\Requests\RouterRequest;
 use App\Models\Branch;
 use App\Models\Router;
-use App\Services\Mikrotik\MikrotikClient;
+use App\Services\Network\NetworkDeviceService;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
 class RouterController extends Controller
 {
-    public function __construct(private readonly MikrotikClient $mikrotik)
+    public function __construct(private readonly NetworkDeviceService $devices)
     {
     }
 
     public function index(): View
     {
-        $routers = Router::with('branch')->latest()->get();
+        $routers = Router::with(['branch', 'accessPoints'])->latest()->get();
 
         $stats = [
             'total' => $routers->count(),
@@ -34,13 +33,66 @@ class RouterController extends Controller
 
     public function store(RouterRequest $request): RedirectResponse
     {
-        $router = Router::create($request->validated() + ['status' => 'unknown']);
+        $validated = $request->validated();
+        $validated['vendor'] ??= 'mikrotik';
+        $validated['status'] = 'unknown';
 
-        $this->sync($router);
+        $router = Router::create($validated);
+
+        try {
+            $this->devices->sync($router);
+        } catch (\Throwable $e) {
+            return redirect()
+                ->route('network.devices')
+                ->withErrors(['router' => "Device added but could not be reached: {$e->getMessage()}"]);
+        }
 
         return redirect()
             ->route('network.devices')
-            ->with('status', "Router {$router->name} added.");
+            ->with('status', "Device {$router->name} added.");
+    }
+
+    public function show(Router $router): View
+    {
+        $session = null;
+        $error = null;
+
+        try {
+            $device = $this->devices->factory()->for($router);
+            $session = [
+                'info' => $device->systemInfo(),
+                'aps' => $device->accessPoints(),
+                'sessions' => $device->activeSessions(),
+                'users' => $device->hotspotUsers(),
+                'management' => $this->devices->factory()->supportsManagement($router),
+            ];
+        } catch (\Throwable $e) {
+            $error = 'Could not reach device: '.$e->getMessage();
+        }
+
+        return view('network.router-show', compact('router', 'session', 'error'));
+    }
+
+    public function edit(Router $router): View
+    {
+        $branches = Branch::orderBy('name')->get();
+
+        return view('network.router-edit', compact('router', 'branches'));
+    }
+
+    public function update(RouterRequest $request, Router $router): RedirectResponse
+    {
+        $validated = $request->validated();
+
+        if (empty($validated['password'])) {
+            unset($validated['password']);
+        }
+
+        $router->update($validated);
+
+        return redirect()
+            ->route('network.devices.show', $router)
+            ->with('status', "Device {$router->name} updated.");
     }
 
     public function destroy(Router $router): RedirectResponse
@@ -50,31 +102,16 @@ class RouterController extends Controller
 
         return redirect()
             ->route('network.devices')
-            ->with('status', "Router {$name} removed.");
+            ->with('status', "Device {$name} removed.");
     }
 
     public function sync(Router $router): RedirectResponse
     {
         try {
-            $state = $this->mikrotik->resource($router)->systemResource();
+            $this->devices->sync($router);
 
-            $router->update([
-                'status' => 'online',
-                'version' => $state['version'] ?? $router->version,
-                'cpu_usage' => $state['cpu_load'] ?? null,
-                'memory_usage' => $state['free_memory'] !== null
-                    ? round(100 - (($state['free_memory'] / max($state['total_memory'], 1)) * 100), 2)
-                    : null,
-                'uptime' => $state['uptime'] ?? null,
-                'last_synced_at' => now(),
-            ]);
-
-            return back()->with('status', "Router {$router->name} is online.");
+            return back()->with('status', "Device {$router->name} is online.");
         } catch (\Throwable $e) {
-            Log::warning('Router sync failed', ['router' => $router->name, 'error' => $e->getMessage()]);
-
-            $router->update(['status' => 'offline']);
-
             return back()->withErrors(['router' => "Could not reach {$router->name}: {$e->getMessage()}"]);
         }
     }

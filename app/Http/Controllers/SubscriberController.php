@@ -6,6 +6,7 @@ use App\Http\Requests\SubscriberRequest;
 use App\Models\Branch;
 use App\Models\Subscriber;
 use App\Models\Subscription;
+use App\Services\Mikrotik\HotspotService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -87,6 +88,43 @@ class SubscriberController extends Controller
         return redirect()
             ->route('subscribers.index')
             ->with('status', "Subscriber {$name} deleted.");
+    }
+
+    public function block(Subscriber $subscriber): RedirectResponse
+    {
+        $hotspot = app(HotspotService::class);
+
+        if (! $hotspot->block($subscriber)) {
+            return back()->withErrors(['subscriber' => "Could not block {$subscriber->name} on their device."]);
+        }
+
+        $subscriber->update(['status' => 'blocked']);
+
+        return back()->with('status', "Blocked {$subscriber->name} (device + live sessions).");
+    }
+
+    public function unblock(Subscriber $subscriber): RedirectResponse
+    {
+        $hotspot = app(HotspotService::class);
+
+        if (! $hotspot->unblock($subscriber)) {
+            return back()->withErrors(['subscriber' => "Could not unblock {$subscriber->name} on their device."]);
+        }
+
+        $subscriber->update(['status' => 'active']);
+
+        return back()->with('status', "Unblocked {$subscriber->name}.");
+    }
+
+    public function kick(Subscriber $subscriber): RedirectResponse
+    {
+        $hotspot = app(HotspotService::class);
+
+        if (! $hotspot->kick($subscriber)) {
+            return back()->withErrors(['subscriber' => "Could not kick {$subscriber->name}'s live sessions."]);
+        }
+
+        return back()->with('status', "Kicked live sessions for {$subscriber->name}.");
     }
 
     private function query(Request $request)

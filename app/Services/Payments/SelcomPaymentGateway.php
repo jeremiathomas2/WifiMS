@@ -4,6 +4,7 @@ namespace App\Services\Payments;
 
 use App\Models\Payment;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
@@ -95,6 +96,113 @@ class SelcomPaymentGateway implements PaymentGateway
     /**
      * @throws RuntimeException When credentials are not configured.
      */
+    /**
+     * Verify the HMAC signature on an inbound Selcom notification.
+     *
+     * Fails closed: when no secret is configured (or the signature header is
+     * absent) the webhook is rejected, so a misconfigured deployment can never
+     * be tricked into "completing" a payment.
+     */
+    public function verifyWebhook(Request $request): bool
+    {
+        $secret = (string) (config('services.selcom.webhook_secret') ?: config('services.selcom.secret'));
+
+        if ($secret === '') {
+            Log::warning('Selcom webhook rejected: no webhook secret configured.');
+
+            return false;
+        }
+
+        $signature = (string) ($request->header('X-Selcom-Signature') ?: $request->header('signature'));
+
+        if ($signature === '') {
+            return false;
+        }
+
+        $computed = base64_encode(hash_hmac('sha256', (string) $request->getContent(), $secret, true));
+
+        return hash_equals($computed, $signature);
+    }
+
+    /**
+     * Register the payer for recurring (auto-renewal) charges. The buyer's MNO
+     * sends the customer a one-time consent prompt tied to these terms; after
+     * they approve, Selcom returns the token we store for silent renewals.
+     *
+     * @throws RuntimeException When credentials are not configured.
+     */
+    public function tokenize(Payment $payment): ?string
+    {
+        $token = $this->token();
+        $subscriber = $payment->subscriber;
+
+        if ($subscriber === null) {
+            return null;
+        }
+
+        $consentTerms = 'I consent to OnLink Net automatically charging my '
+            .($payment->method?->name ?? 'mobile money account')
+            .' for renewal of my WiFi subscription until I withdraw consent.';
+
+        $response = Http::withToken($token)
+            ->timeout(20)
+            ->post("{$this->baseUrl}/v1/checkout/register-recurring", [
+                'vendor' => (string) config('services.selcom.vendor', ''),
+                'buyer_phone' => $this->normalizePhone($subscriber->phone),
+                'buyer_name' => $subscriber->name,
+                'buyer_email' => $subscriber->email,
+                'methods' => $payment->method?->code ?? 'mpesa',
+                'consent_terms' => $consentTerms,
+            ]);
+
+        if ($response->failed()) {
+            Log::error('Selcom recurring registration failed', ['response' => $response->json()]);
+            throw new RuntimeException('Recurring-billing registration failed: '.$response->body());
+        }
+
+        return $response->json('data.token');
+    }
+
+    /**
+     * Place a silent renewal charge authorised by a previously registered
+     * token. No customer interaction is required.
+     *
+     * @throws RuntimeException When credentials are not configured.
+     */
+    public function recurringCharge(Payment $payment, string $token): array
+    {
+        $auth = $this->token();
+
+        $response = Http::withToken($auth)
+            ->timeout(20)
+            ->post("{$this->baseUrl}/v1/checkout/create-order", [
+                'vendor' => (string) config('services.selcom.vendor', ''),
+                'reference' => $payment->reference ?? (string) $payment->id,
+                'amount' => (float) $payment->amount,
+                'currency' => 'TZS',
+                'recurring' => true,
+                'token' => $token,
+                'methods' => $payment->method?->code ?? 'mpesa',
+                'no_of_items' => 1,
+                'description' => 'WiFi subscription renewal',
+            ]);
+
+        if ($response->failed()) {
+            Log::error('Selcom recurring charge failed', ['response' => $response->json()]);
+            throw new RuntimeException('Recurring charge failed: '.$response->body());
+        }
+
+        $data = $response->json('data', []);
+
+        return [
+            'success' => true,
+            'reference' => $data['reference'] ?? null,
+            'order_id' => $data['order_id'] ?? null,
+            'redirect' => $data['redirect_url'] ?? null,
+            'message' => 'Recurring charge created successfully.',
+        ];
+    }
+
     private function token(): string
     {
         if ($this->apiKey === '' || $this->apiSecret === '' || $this->baseUrl === '') {

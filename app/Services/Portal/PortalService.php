@@ -2,17 +2,18 @@
 
 namespace App\Services\Portal;
 
+use App\Jobs\ProvisionHotspotSubscription;
+use App\Jobs\SendVoucherSms;
 use App\Models\Package;
 use App\Models\Payment;
 use App\Models\PaymentMethod;
-use App\Models\Setting;
 use App\Models\Subscriber;
 use App\Models\Subscription;
 use App\Models\Voucher;
 use App\Services\Mikrotik\HotspotService;
-use App\Services\Notifications\SmsService;
 use App\Services\Payments\PaymentService;
 use App\Services\Vouchers\VoucherService;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
 class PortalService
@@ -21,7 +22,6 @@ class PortalService
         private readonly PaymentService $payments,
         private readonly VoucherService $vouchers,
         private readonly HotspotService $hotspot,
-        private readonly SmsService $sms,
     ) {
     }
 
@@ -60,9 +60,13 @@ class PortalService
     /**
      * Create a pending payment and initiate the mobile-money push flow.
      *
+     * When $autoRenew is true the payer opts into automatic renewal: after the
+     * first payment succeeds, a recurring-billing token is registered with the
+     * gateway and kept on the subscriber for silent renewal charges.
+     *
      * @return array{payment: Payment, initiate: array<string, mixed>}
      */
-    public function initiatePayment(Subscriber $subscriber, Package $package): array
+    public function initiatePayment(Subscriber $subscriber, Package $package, bool $autoRenew = false): array
     {
         $method = PaymentMethod::query()
             ->where('is_active', true)
@@ -80,7 +84,9 @@ class PortalService
             'payload' => [
                 'portal' => true,
                 'phone' => $subscriber->phone,
-                'sms_sent' => false,
+                'sms_queued' => false,
+                'access_token' => $this->makeAccessToken(),
+                'auto_renew' => $autoRenew,
             ],
         ]);
 
@@ -88,8 +94,33 @@ class PortalService
     }
 
     /**
-     * For a successful portal payment: generate the fallback voucher, send the
-     * SMS with the pin, and provision the hotspot user. Idempotent.
+     * Read (or lazily mint) the short-lived access token that authorizes the
+     * payment-status polling endpoint for this portal payment.
+     */
+    public function accessTokenFor(Payment $payment): string
+    {
+        $payload = $payment->payload ?? [];
+
+        if (isset($payload['access_token']) && $payload['access_token'] !== '') {
+            return (string) $payload['access_token'];
+        }
+
+        $token = $this->makeAccessToken();
+        $payment->update(['payload' => array_merge($payload, ['access_token' => $token])]);
+
+        return $token;
+    }
+
+    private function makeAccessToken(): string
+    {
+        return bin2hex(random_bytes(32));
+    }
+
+    /**
+     * For a successful portal payment: generate the fallback voucher, queue the
+     * SMS with the pin, and queue hotspot provisioning. Idempotent — the
+     * sms_queued flag prevents duplicate SMS/finding, and provisioning jobs are
+     * safe to re-run because they reconcile an idempotent router user name.
      */
     public function handlePaymentSuccess(Payment $payment, Subscription $subscription): ?Voucher
     {
@@ -107,22 +138,62 @@ class PortalService
             $package = $payment->package ?? $subscription->package;
 
             if ($package !== null) {
-                $voucher = $this->vouchers->generateSingle($package, 'Mobile pay '.$payment->reference);
+                $voucher = $this->vouchers->generateSingle($package, 'Mobile pay '.$payment->reference, $payment->id);
             }
         }
 
         $payload = $payment->payload ?? [];
 
-        if (($payload['sms_sent'] ?? false) !== true) {
-            $this->sendVoucherSms($payment, $subscription, $voucher);
+        if (($payload['sms_queued'] ?? false) !== true) {
+            dispatch(new SendVoucherSms($payment->id, $subscription->id, $voucher?->id));
             $payment->update([
-                'payload' => array_merge($payload, ['sms_sent' => true]),
+                'payload' => array_merge($payload, ['sms_queued' => true]),
             ]);
         }
 
-        $this->hotspot->provision($subscription);
+        dispatch(new ProvisionHotspotSubscription($subscription->id));
+
+        if (($payload['auto_renew'] ?? false) === true) {
+            $this->registerAutoRenew($payment, $subscription);
+        }
 
         return $voucher;
+    }
+
+    /**
+     * Register the recurring-billing token with the gateway and record the
+     * subscriber's consent. Called only after the very first payment succeeds,
+     * so the consent is tied to a real transaction. A tokenization failure does
+     * not fail the current purchase — it only disables future auto-renewal.
+     */
+    private function registerAutoRenew(Payment $payment, Subscription $subscription): void
+    {
+        $subscriber = $payment->subscriber;
+
+        if ($subscriber === null) {
+            return;
+        }
+
+        try {
+            $token = $this->payments->gateway()->tokenize($payment);
+
+            if ($token === null || $token === '') {
+                Log::warning('Auto-renew skipped: gateway returned no token.', ['subscriber' => $subscriber->id]);
+
+                return;
+            }
+
+            $subscription->update(['auto_renew' => true]);
+            $subscriber->update([
+                'auto_renew_consent' => true,
+                'payment_token' => encrypt($token),
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('Auto-renew registration failed; renewals disabled.', [
+                'subscriber' => $subscriber->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 
     /**
@@ -148,7 +219,8 @@ class PortalService
     public function voucherForPayment(Payment $payment): ?Voucher
     {
         return Voucher::query()
-            ->where('notes', 'Mobile pay '.$payment->reference)
+            ->where('payment_id', $payment->id)
+            ->orWhere('notes', 'Mobile pay '.$payment->reference)
             ->first();
     }
 
@@ -180,30 +252,5 @@ class PortalService
         }
 
         return $digits;
-    }
-
-    private function sendVoucherSms(Payment $payment, Subscription $subscription, ?Voucher $voucher): void
-    {
-        $subscriber = $payment->subscriber;
-
-        if ($subscriber === null) {
-            return;
-        }
-
-        $company = (string) Setting::get('company.name', 'OnLink Net');
-        $currency = (string) config('payment.currency', 'TZS');
-        $amount = number_format((float) $payment->amount, 0);
-        $pin = $voucher?->pin ?? '—';
-
-        $message = sprintf(
-            '%s: Payment of %s %s received. Your WiFi access PIN: %s. If you are not connected automatically, enter this PIN on the WiFi login page. Valid until %s.',
-            $company,
-            $currency,
-            $amount,
-            $pin,
-            $subscription->expires_at->format('M d, H:i'),
-        );
-
-        $this->sms->send($subscriber->phone, $message);
     }
 }

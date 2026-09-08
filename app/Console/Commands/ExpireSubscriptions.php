@@ -15,9 +15,20 @@ class ExpireSubscriptions extends Command
 
     public function handle(HotspotService $hotspot): int
     {
+        $graceHours = (int) config('payment.billing.auto_renew.grace_hours', 24);
+
         $due = Subscription::query()
             ->where('status', 'active')
             ->where('expires_at', '<', now())
+            ->where(function ($q) use ($graceHours): void {
+                // A subscription whose renewal is currently being charged stays
+                // active through the grace period, so auto-renewing customers
+                // are never cut off between expiry and the charge landing.
+                $q->whereDoesntHave('payments', function ($q) use ($graceHours): void {
+                    $q->where('status', 'pending')
+                        ->where('created_at', '>=', now()->subHours($graceHours));
+                });
+            })
             ->with('subscriber')
             ->get();
 

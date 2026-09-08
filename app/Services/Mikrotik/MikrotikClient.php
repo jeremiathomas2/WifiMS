@@ -223,13 +223,28 @@ class MikrotikClient
         return array_map(fn ($sentence) => $this->attributes($sentence), $this->command('/interface/wireless/registration-table/print'));
     }
 
-    public function addHotspotUser(string $name, string $password, string $profile): void
-    {
-        $this->command('/ip/hotspot/user/add', [
+    public function addHotspotUser(
+        string $name,
+        string $password,
+        string $profile,
+        ?int $limitBytesTotal = null,
+        ?int $limitUptimeSeconds = null,
+    ): void {
+        $attributes = [
             'name' => $name,
             'password' => $password,
             'profile' => $profile,
-        ]);
+        ];
+
+        if ($limitBytesTotal !== null) {
+            $attributes['limit-bytes-total'] = (string) $limitBytesTotal;
+        }
+
+        if ($limitUptimeSeconds !== null) {
+            $attributes['limit-uptime'] = $limitUptimeSeconds.'s';
+        }
+
+        $this->command('/ip/hotspot/user/add', $attributes);
     }
 
     public function setHotspotUserPassword(string $name, string $password): void
@@ -240,6 +255,24 @@ class MikrotikClient
         ]);
     }
 
+    public function setHotspotUserLimits(
+        string $name,
+        ?int $limitBytesTotal = null,
+        ?int $limitUptimeSeconds = null,
+    ): void {
+        $attributes = ['number' => $name];
+
+        if ($limitBytesTotal !== null) {
+            $attributes['limit-bytes-total'] = (string) $limitBytesTotal;
+        }
+
+        if ($limitUptimeSeconds !== null) {
+            $attributes['limit-uptime'] = $limitUptimeSeconds.'s';
+        }
+
+        $this->command('/ip/hotspot/user/set', $attributes);
+    }
+
     public function removeHotspotUser(string $name): void
     {
         $this->command('/ip/hotspot/user/remove', ['numbers' => $name]);
@@ -248,6 +281,118 @@ class MikrotikClient
     public function disableHotspotUser(string $name): void
     {
         $this->command('/ip/hotspot/user/disable', ['numbers' => $name]);
+    }
+
+    public function enableHotspotUser(string $name): void
+    {
+        $this->command('/ip/hotspot/user/enable', ['numbers' => $name]);
+    }
+
+    /**
+     * Apply a per-user throughput cap using the hotspot user's rate-limit
+     * attribute (rx-rate/tx-rate in kbps). Passing null for both removes any
+     * existing rate limit.
+     */
+    public function setHotspotUserSpeed(string $name, ?float $upMbps, ?float $downMbps): void
+    {
+        $attributes = ['number' => $name];
+        $rate = [];
+
+        if ($downMbps !== null) {
+            $rate[] = ''.(int) round($downMbps * 1024).'k';
+        } elseif (func_num_args() >= 3) {
+            $rate[] = '0';
+        }
+
+        if ($upMbps !== null) {
+            $rate[] = ''.(int) round($upMbps * 1024).'k';
+        } elseif (func_num_args() >= 3) {
+            $rate[] = '0';
+        }
+
+        if (count($rate) > 0) {
+            $attributes['rate-limit'] = implode('/', $rate);
+        }
+
+        $this->command('/ip/hotspot/user/set', $attributes);
+    }
+
+    /**
+     * Terminate a live hotspot session. Matches by hotspot user name and,
+     * when provided, the session MAC address, then issues
+     * /ip/hotspot/active/remove with the session id.
+     */
+    public function kickActiveSession(string $user, ?string $mac = null): void
+    {
+        $sessions = $this->getActiveSessions();
+
+        foreach ($sessions as $session) {
+            $sessionUser = $session['user'] ?? null;
+            $sessionMac = $session['mac-address'] ?? null;
+
+            if ($sessionUser !== $user) {
+                continue;
+            }
+
+            if ($mac !== null && strtoupper((string) $sessionMac) !== strtoupper($mac)) {
+                continue;
+            }
+
+            $this->command('/ip/hotspot/active/remove', [
+                'numbers' => $session['.id'] ?? '',
+            ]);
+
+            return;
+        }
+    }
+
+    /**
+     * Discover wireless access points (classic wireless + RouterOS v7 wifi).
+     * Calmly reports nothing when the unit has no wireless interfaces.
+     *
+     * @return array<int, array<string, string>>
+     */
+    public function getAccessPoints(): array
+    {
+        $aps = [];
+
+        foreach ($this->wirelessApRows() as $row) {
+            $aps[] = [
+                'vendor_ap_id' => $row['.id'] ?? null,
+                'name' => $row['name'] ?? 'Unnamed AP',
+                'mac' => $row['mac-address'] ?? null,
+                'model' => $row['name'] ?? null,
+                'status' => ($row['disabled'] ?? 'false') === 'true' ? 'offline' : 'online',
+                'channel' => $row['frequency'] ?? null,
+                'signal' => $row['signal-strength'] ?? null,
+                'tx_rate' => $row['current-tx-rate'] ?? null,
+                'rx_rate' => $row['current-rx-rate'] ?? null,
+                'firmware' => $row['version'] ?? null,
+            ];
+        }
+
+        return $aps;
+    }
+
+    /**
+     * @return array<int, array<string, string>>
+     */
+    private function wirelessApRows(): array
+    {
+        foreach (['/interface/wireless/print', '/interface/wifi/print'] as $menu) {
+            try {
+                $rows = $this->command($menu);
+                $parsed = array_map(fn ($sentence) => $this->attributes($sentence), $rows);
+
+                if ($parsed !== []) {
+                    return $parsed;
+                }
+            } catch (\Throwable $e) {
+                // Menu not available on this unit (e.g. no wireless package).
+            }
+        }
+
+        return [];
     }
 
     public function disconnect(): void

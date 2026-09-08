@@ -6,7 +6,9 @@ use App\Http\Controllers\Auth\ChangePasswordController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\AutoRenewController;
 use App\Http\Controllers\BranchController;
+use App\Http\Controllers\CaptivePortalController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\NetworkMonitorController;
 use App\Http\Controllers\PackageController;
@@ -21,29 +23,40 @@ use App\Http\Controllers\SettingController;
 use App\Http\Controllers\SubscriberController;
 use App\Http\Controllers\SubscriptionOverviewController;
 use App\Http\Controllers\VoucherController;
+use App\Http\Controllers\VoucherPdfController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/auth/login', [AuthenticatedSessionController::class, 'create'])->name('login');
-    Route::post('/auth/login', [AuthenticatedSessionController::class, 'store'])->name('login.store');
+    Route::post('/auth/login', [AuthenticatedSessionController::class, 'store'])->middleware('throttle:30,1')->name('login.store');
     Route::get('/auth/register', [RegisteredUserController::class, 'create'])->name('register');
-    Route::post('/auth/register', [RegisteredUserController::class, 'store'])->name('register.store');
+    Route::post('/auth/register', [RegisteredUserController::class, 'store'])->middleware('throttle:10,1')->name('register.store');
     Route::get('/auth/forgot-password', [PasswordResetLinkController::class, 'create'])->name('password.request');
-    Route::post('/auth/forgot-password', [PasswordResetLinkController::class, 'store'])->name('password.email');
+    Route::post('/auth/forgot-password', [PasswordResetLinkController::class, 'store'])->middleware('throttle:10,1')->name('password.email');
     Route::get('/auth/reset-password', [NewPasswordController::class, 'create'])->name('password.reset');
-    Route::post('/auth/reset-password', [NewPasswordController::class, 'store'])->name('password.store');
+    Route::post('/auth/reset-password', [NewPasswordController::class, 'store'])->middleware('throttle:10,1')->name('password.store');
 });
 
-Route::post('/billing/payments/callback/{payment}', PaymentCallbackController::class)->name('billing.payments.callback');
+Route::post('/billing/payments/callback/{payment}', PaymentCallbackController::class)
+    ->middleware('throttle:60,1')
+    ->name('billing.payments.callback');
+
+// RouterOS/Universal Client captive-portal metafiles: point the hotspot
+// login URL at these so connecting devices bounce straight to the payment
+// portal (meta-refresh preserves the mac/ip/ssid query parameters).
+Route::prefix('hotspot')->name('hotspot.')->group(function (): void {
+    Route::get('login.html', [CaptivePortalController::class, 'login'])->name('login');
+    Route::get('disabled.html', [CaptivePortalController::class, 'disabled'])->name('disabled');
+});
 
 Route::prefix('portal')->name('portal.')->group(function (): void {
     Route::get('/', [PortalController::class, 'index'])->name('index');
-    Route::post('/voucher', [PortalController::class, 'voucher'])->name('voucher');
-    Route::post('/pay', [PortalController::class, 'pay'])->name('pay');
+    Route::post('/voucher', [PortalController::class, 'voucher'])->middleware('throttle:10,1')->name('voucher');
+    Route::post('/pay', [PortalController::class, 'pay'])->middleware('throttle:10,1')->name('pay');
     Route::get('/pending/{payment}', [PortalController::class, 'pending'])->name('pending');
-    Route::get('/status/{payment}', [PortalController::class, 'status'])->name('status');
+    Route::get('/status/{payment}', [PortalController::class, 'status'])->middleware('throttle:60,1')->name('status');
     Route::get('/success', [PortalController::class, 'success'])->name('success');
 });
 
@@ -51,6 +64,13 @@ Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->midd
 
 Route::middleware('auth')->group(function (): void {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard/analytics/{range?}', [DashboardController::class, 'analytics'])
+        ->where('range', '[0-9]+')
+        ->middleware('throttle:120,1')
+        ->name('dashboard.analytics');
+    Route::get('/dashboard/live', [DashboardController::class, 'live'])
+        ->middleware('throttle:60,1')
+        ->name('dashboard.live');
     Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics.index');
 
     Route::prefix('subscribers')->name('subscribers.')->group(function (): void {
@@ -59,6 +79,9 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/expired', [SubscriberController::class, 'expired'])->name('expired');
         Route::post('/', [SubscriberController::class, 'store'])->name('store');
         Route::put('/{subscriber}', [SubscriberController::class, 'update'])->name('update');
+        Route::post('/{subscriber}/block', [SubscriberController::class, 'block'])->middleware('admin')->name('block');
+        Route::post('/{subscriber}/unblock', [SubscriberController::class, 'unblock'])->middleware('admin')->name('unblock');
+        Route::post('/{subscriber}/kick', [SubscriberController::class, 'kick'])->middleware('admin')->name('kick');
         Route::delete('/{subscriber}', [SubscriberController::class, 'destroy'])->name('destroy');
     });
 
@@ -78,12 +101,15 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/payments', [PaymentController::class, 'index'])->name('payments');
         Route::post('/payments', [PaymentController::class, 'store'])->name('payments.store');
         Route::get('/mobile-money', fn () => view('billing.mobile-money'))->name('mobile-money');
+        Route::get('/auto-renew', [AutoRenewController::class, 'index'])->name('auto-renew');
         Route::get('/vouchers', [VoucherController::class, 'index'])->name('vouchers');
         Route::post('/vouchers', [VoucherController::class, 'store'])->middleware('admin')->name('vouchers.store');
         Route::post('/vouchers/single', [VoucherController::class, 'storeSingle'])->middleware('admin')->name('vouchers.single');
         Route::get('/vouchers/export', [VoucherController::class, 'export'])->name('vouchers.export');
         Route::post('/vouchers/{voucher}/revoke', [VoucherController::class, 'revoke'])->middleware('admin')->name('vouchers.revoke');
         Route::post('/vouchers/{voucher}/restore', [VoucherController::class, 'restore'])->middleware('admin')->name('vouchers.restore');
+        Route::get('/vouchers/{voucher}/pdf', [VoucherPdfController::class, 'voucher'])->middleware('admin')->name('vouchers.pdf');
+        Route::get('/vouchers/batches/{batch}/pdf', [VoucherPdfController::class, 'batch'])->middleware('admin')->name('vouchers.batch.pdf');
         Route::get('/refunds', [RefundController::class, 'index'])->name('refunds');
         Route::post('/refunds', [RefundController::class, 'store'])->name('refunds.store');
         Route::post('/refunds/{refund}/approve', [RefundController::class, 'approve'])->middleware('admin')->name('refunds.approve');
@@ -94,6 +120,9 @@ Route::middleware('auth')->group(function (): void {
     Route::prefix('network')->name('network.')->group(function (): void {
         Route::get('/devices', [RouterController::class, 'index'])->name('devices');
         Route::post('/devices', [RouterController::class, 'store'])->middleware('admin')->name('devices.store');
+        Route::get('/devices/{router}', [RouterController::class, 'show'])->name('devices.show');
+        Route::get('/devices/{router}/edit', [RouterController::class, 'edit'])->name('devices.edit');
+        Route::put('/devices/{router}', [RouterController::class, 'update'])->middleware('admin')->name('devices.update');
         Route::post('/devices/{router}/sync', [RouterController::class, 'sync'])->name('devices.sync');
         Route::delete('/devices/{router}', [RouterController::class, 'destroy'])->middleware('admin')->name('devices.destroy');
         Route::get('/hotspot-servers', [NetworkMonitorController::class, 'hotspotActive'])->name('hotspot-servers');

@@ -40,6 +40,11 @@ return [
         'key' => env('SELCOM_API_KEY'),
         'secret' => env('SELCOM_API_SECRET'),
         'vendor' => env('SELCOM_VENDOR'),
+        'webhook_secret' => env('SELCOM_WEBHOOK_SECRET'),
+    ],
+
+    'agent_api' => [
+        'enabled' => (bool) env('AGENT_API_ENABLED', false),
     ],
 
 ];

@@ -14,11 +14,15 @@ class Subscriber extends Model
 
     protected $fillable = [
         'branch_id',
+        'router_id',
         'name',
         'phone',
         'email',
         'status',
         'device_limit',
+        'speed_limit_mbps',
+        'auto_renew_consent',
+        'payment_token',
         'notes',
         'created_by',
     ];
@@ -27,12 +31,19 @@ class Subscriber extends Model
     {
         return [
             'device_limit' => 'integer',
+            'speed_limit_mbps' => 'decimal:2',
+            'auto_renew_consent' => 'boolean',
         ];
     }
 
     public function branch(): BelongsTo
     {
         return $this->belongsTo(Branch::class);
+    }
+
+    public function router(): BelongsTo
+    {
+        return $this->belongsTo(Router::class);
     }
 
     public function subscriptions(): HasMany

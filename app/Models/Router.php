@@ -13,9 +13,11 @@ class Router extends Model
     protected $fillable = [
         'branch_id',
         'name',
+        'vendor',
         'ip_address',
         'api_port',
         'api_ssl',
+        'api_cert_fingerprint',
         'username',
         'password',
         'status',
@@ -24,6 +26,10 @@ class Router extends Model
         'memory_usage',
         'uptime',
         'last_synced_at',
+        'base_url',
+        'site_id',
+        'model_name',
+        'serial_number',
     ];
 
     protected function casts(): array
@@ -37,6 +43,32 @@ class Router extends Model
         ];
     }
 
+    /**
+     * Vendors with a driver capable of full user management via a native API.
+     */
+    public static function manageableVendors(): array
+    {
+        return ['mikrotik', 'tplink_omada'];
+    }
+
+    /**
+     * Vendors that can at least be monitored (status, APs, clients best-effort).
+     */
+    public static function monitorableVendors(): array
+    {
+        return ['mikrotik', 'tplink_omada', 'tplink_cloud'];
+    }
+
+    public static function vendorOptions(): array
+    {
+        return [
+            'mikrotik' => 'MikroTik (RouterOS)',
+            'tplink_omada' => 'TP-Link Omada Controller',
+            'tplink_cloud' => 'TP-Link Cloud / Tapo',
+            'unknown' => 'Other / Not sure',
+        ];
+    }
+
     protected function password(): \Illuminate\Database\Eloquent\Casts\Attribute
     {
         return \Illuminate\Database\Eloquent\Casts\Attribute::make(
@@ -45,8 +77,18 @@ class Router extends Model
         );
     }
 
+    public function getVendorLabelAttribute(): string
+    {
+        return self::vendorOptions()[$this->vendor] ?? ucfirst((string) $this->vendor);
+    }
+
     public function branch(): BelongsTo
     {
         return $this->belongsTo(Branch::class);
+    }
+
+    public function accessPoints(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(AccessPoint::class);
     }
 }

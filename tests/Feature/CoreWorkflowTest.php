@@ -311,6 +311,8 @@ class CoreWorkflowTest extends TestCase
 
     public function test_registration_creates_operator_and_logs_in(): void
     {
+        \App\Models\Setting::set('auth.registration_enabled', '1', 'general');
+
         $this->post('/auth/register', [
             'name' => 'New Operator',
             'email' => 'operator@onlink.test',
@@ -322,6 +324,20 @@ class CoreWorkflowTest extends TestCase
             'email' => 'operator@onlink.test',
             'role' => 'operator',
         ]);
+    }
+
+    public function test_registration_is_closed_by_default(): void
+    {
+        $this->get('/auth/register')->assertRedirect('/auth/login');
+
+        $this->post('/auth/register', [
+            'name' => 'Sneaky Operator',
+            'email' => 'sneaky@onlink.test',
+            'password' => 'secret123',
+            'password_confirmation' => 'secret123',
+        ])->assertRedirect('/auth/login');
+
+        $this->assertDatabaseMissing('users', ['email' => 'sneaky@onlink.test']);
     }
 
     public function test_reset_password_accepts_query_token(): void
@@ -790,7 +806,10 @@ class CoreWorkflowTest extends TestCase
         $this->assertSame(Payment::STATUS_PENDING, $payment->status);
         $this->assertTrue($payment->payload['portal']);
 
-        $this->get(route('portal.status', ['payment' => $payment->id]))
+        $this->get(route('portal.status', [
+            'payment' => $payment->id,
+            'token' => $payment->payload['access_token'],
+        ]))
             ->assertOk()
             ->assertJson([
                 'status' => 'success',
@@ -812,7 +831,7 @@ class CoreWorkflowTest extends TestCase
 
         $this->assertNotNull($voucher);
         $this->assertSame('Mobile pay '.$payment->reference, $voucher->notes);
-        $this->assertTrue($payment->payload['sms_sent']);
+        $this->assertTrue($payment->payload['sms_queued']);
 
         $this->get(route('portal.success'))
             ->assertOk()
