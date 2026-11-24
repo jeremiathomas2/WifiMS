@@ -1017,6 +1017,22 @@ select.form-control{cursor:pointer;}
 /* Animation helpers */
 .fade-in{animation:fadeIn 0.3s ease;}
 @keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+/* Collapsed sidebar icon grid */
+.sidebar.collapsed{overflow:visible}
+.sidebar.collapsed .sidebar-nav{display:flex;flex-direction:column;align-items:center;overflow:visible;padding:12px 0}
+.sidebar.collapsed .nav-section{width:100%;display:flex;flex-direction:column;align-items:center}
+.sidebar.collapsed .nav-item{position:relative;width:52px;display:flex;justify-content:center}
+.sidebar.collapsed .nav-link,.sidebar.collapsed .nav-link-button,.sidebar.collapsed form>.nav-link-button{box-sizing:border-box;width:44px!important;height:44px!important;min-height:44px!important;flex:0 0 44px!important;margin:3px auto!important;padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:0!important;border-radius:12px}
+.sidebar.collapsed .nav-icon{width:auto!important;flex:0 0 auto!important;margin:0!important;font-size:17px!important;line-height:1}
+.sidebar.collapsed .nav-label,.sidebar.collapsed .nav-badge,.sidebar.collapsed .nav-arrow,.sidebar.collapsed .logo-text,.sidebar.collapsed .user-info{display:none!important}
+/* Sidebar text must stay light on the dark/blue sidebar in both themes. */
+.sidebar .logo-name,.sidebar .user-info{color:var(--sidebar-text)}
+.sidebar .logo-tagline,.sidebar .user-role{color:var(--sidebar-text);opacity:.75}
+.sidebar .user-avatar{color:#fff}
+/* Keep the selected menu item pinned while the sidebar list scrolls. */
+.sidebar-nav .nav-item.is-active{position:sticky;top:0;z-index:6}
+.sidebar-nav .nav-item.is-active>.nav-link.active{background:linear-gradient(var(--sidebar-active-bg),var(--sidebar-active-bg)),var(--sidebar-bg);box-shadow:0 4px 12px rgba(0,0,0,.18)}
+.sidebar.collapsed .nav-item.is-active>.nav-link.active{background:linear-gradient(var(--sidebar-active-bg),var(--sidebar-active-bg)),var(--sidebar-bg);box-shadow:inset 3px 0 0 var(--sidebar-active-text),0 4px 12px rgba(0,0,0,.18)}
 </style>
 </head>
 <body>
@@ -1029,6 +1045,15 @@ select.form-control{cursor:pointer;}
 
 <!-- ===== SIDEBAR ===== -->
 <aside class="sidebar" id="sidebar">
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('wifi-manage-sidebar-collapsed') === '1') {
+          document.getElementById('sidebar').classList.add('collapsed');
+        }
+      } catch (error) {}
+    }());
+  </script>
   <div class="sidebar-logo">
     <div class="logo-icon"><i class="fas fa-wifi"></i></div>
     <div class="logo-text">
@@ -2147,7 +2172,12 @@ select.form-control{cursor:pointer;}
 // SIDEBAR TOGGLE
 // ============================================================
 let sidebarCollapsed = false;
+const sidebarStorageKey = 'wifi-manage-sidebar-collapsed';
 let isMobile = () => window.innerWidth <= 900;
+try {
+  sidebarCollapsed = localStorage.getItem(sidebarStorageKey) === '1' || document.getElementById('sidebar').classList.contains('collapsed');
+} catch (error) {}
+function persistSidebarState(){try{localStorage.setItem(sidebarStorageKey,sidebarCollapsed?'1':'0')}catch(error){}}
 
 function toggleSidebar() {
   const sidebar = document.getElementById('sidebar');
@@ -2158,6 +2188,10 @@ function toggleSidebar() {
     sidebarCollapsed = !sidebarCollapsed;
     sidebar.classList.toggle('collapsed', sidebarCollapsed);
     updateCompactToggle();
+    if (icon) {
+      icon.classList.toggle('fa-bars', !sidebarCollapsed);
+      icon.classList.toggle('fa-indent', sidebarCollapsed);
+    }
   }
 }
 
@@ -2328,9 +2362,16 @@ function toggleCompactSidebar() {
   sidebarCollapsed = !sidebarCollapsed;
   document.getElementById('sidebar').classList.toggle('collapsed', sidebarCollapsed);
   btn.classList.toggle('on', sidebarCollapsed);
+  updateCompactToggle();
 }
 function updateCompactToggle() {
   document.getElementById('compactToggle').classList.toggle('on', sidebarCollapsed);
+  const icon = document.getElementById('sidebarIcon');
+  if (icon) {
+    icon.classList.toggle('fa-bars', !sidebarCollapsed);
+    icon.classList.toggle('fa-indent', sidebarCollapsed);
+  }
+  persistSidebarState();
 }
 
 // Animations
@@ -2357,6 +2398,7 @@ function resetSettings() {
   document.getElementById('hoverToggle').classList.add('on');
   document.getElementById('sidebar').classList.remove('collapsed');
   sidebarCollapsed = false;
+  updateCompactToggle();
   // Reset active swatches
   document.querySelectorAll('.color-swatches .swatch').forEach((s,i,arr) => {
     if(i===0) s.classList.add('active'); else s.classList.remove('active');
@@ -2381,6 +2423,11 @@ function renderChart(containerId, heights, colors) {
 }
 
 window.addEventListener('load', () => {
+  updateCompactToggle();
+  document.querySelectorAll('.nav-link.active,.submenu-item.active').forEach((el) => {
+    const item = el.closest('.nav-item');
+    if (item) item.classList.add('is-active');
+  });
   renderChart('revenueChart', [45,60,38,72,55,80,68]);
   renderChart('reportChart', [38,55,72,60,80,90]);
   renderChart('analyticsChart', [10,8,12,30,55,75,90,85,70,60,45,35,80,95,88,70,50,35,20,15,12,10,8,9]);

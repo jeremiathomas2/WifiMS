@@ -10,6 +10,7 @@ use App\Http\Controllers\AutoRenewController;
 use App\Http\Controllers\BranchController;
 use App\Http\Controllers\CaptivePortalController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\HotspotPortalController;
 use App\Http\Controllers\NetworkMonitorController;
 use App\Http\Controllers\PackageController;
 use App\Http\Controllers\PaymentCallbackController;
@@ -49,6 +50,15 @@ Route::post('/billing/payments/callback/{payment}', PaymentCallbackController::c
 Route::prefix('hotspot')->name('hotspot.')->group(function (): void {
     Route::get('login.html', [CaptivePortalController::class, 'login'])->name('login');
     Route::get('disabled.html', [CaptivePortalController::class, 'disabled'])->name('disabled');
+
+    // Public endpoints used by the standalone login.html hosted on RouterOS.
+    // CSRF-exempt in bootstrap/app.php, rate-limited here.
+    Route::post('voucher', [HotspotPortalController::class, 'voucher'])
+        ->middleware('throttle:10,1')
+        ->name('voucher.submit');
+    Route::post('subscribe', [HotspotPortalController::class, 'subscribe'])
+        ->middleware('throttle:10,1')
+        ->name('subscribe.submit');
 });
 
 Route::prefix('portal')->name('portal.')->group(function (): void {

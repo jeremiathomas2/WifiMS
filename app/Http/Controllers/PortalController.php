@@ -7,6 +7,7 @@ use App\Models\Payment;
 use App\Models\Setting;
 use App\Services\Payments\PaymentGateway;
 use App\Services\Payments\PaymentService;
+use App\Services\Portal\HotspotHandoff;
 use App\Services\Portal\PortalService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -20,6 +21,7 @@ class PortalController extends Controller
         private readonly PortalService $portal,
         private readonly PaymentGateway $gateway,
         private readonly PaymentService $payments,
+        private readonly HotspotHandoff $hotspotHandoff,
     ) {
     }
 
@@ -120,7 +122,16 @@ class PortalController extends Controller
 
             if ($status === Payment::STATUS_SUCCESS) {
                 $subscription = $this->payments->complete($payment);
-                $this->portal->handlePaymentSuccess($payment, $subscription);
+                $payment->refresh();
+
+                // Captive-portal payments carry the router context: provision
+                // synchronously so credentials work by the time we redirect.
+                $hotspotContext = $payment->payload['hotspot'] ?? null;
+                $this->portal->handlePaymentSuccess(
+                    $payment,
+                    $subscription,
+                    is_array($hotspotContext) && $hotspotContext !== [],
+                );
             } elseif ($status === Payment::STATUS_FAILED) {
                 $this->payments->fail($payment);
 
@@ -132,6 +143,7 @@ class PortalController extends Controller
 
         $voucher = $this->portal->voucherForPayment($payment);
         $subscriber = $payment->subscriber;
+        $hotspotContext = $payment->payload['hotspot'] ?? null;
 
         $data = [
             'status' => 'success',
@@ -151,6 +163,14 @@ class PortalController extends Controller
             session()->flash('portal_connected', $connected);
 
             $data['connected'] = $connected;
+
+            if (is_array($hotspotContext) && $hotspotContext !== []) {
+                $hotspotUrl = $this->hotspotHandoff->connectUrl($hotspotContext, $subscriber);
+
+                if ($hotspotUrl !== null) {
+                    $data['redirect'] = $hotspotUrl;
+                }
+            }
         }
 
         return response()->json($data);

@@ -10,7 +10,7 @@
         ->implode('');
 @endphp
 <header class="header">
-    <button type="button" class="header-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+    <button type="button" class="header-toggle" onclick="toggleSidebar()"><i class="fas fa-bars" id="sidebarIcon"></i></button>
     <div class="header-breadcrumb"><span>Dashboard</span><span style="{{ $isRoot ? 'display:none' : '' }}"><i class="fas fa-chevron-right"></i></span><span class="current">{{ $isRoot ? '' : $breadcrumb }}</span></div>
     <div class="header-search"><i class="fas fa-search"></i><input type="text" placeholder="Search users, devices, transactions..."></div>
     <div class="header-actions">

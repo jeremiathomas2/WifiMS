@@ -22,6 +22,11 @@ return Application::configure(basePath: dirname(__DIR__))
         // (SelcomPaymentGateway::verifyWebhook).
         $middleware->validateCsrfTokens(except: [
             'billing/payments/callback/*',
+            // Public, unauthenticated captive-portal actions. The page is
+            // served by RouterOS and cannot carry a Laravel session token;
+            // these routes are rate-limited instead.
+            'hotspot/voucher',
+            'hotspot/subscribe',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

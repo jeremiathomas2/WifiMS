@@ -66,8 +66,12 @@ class PortalService
      *
      * @return array{payment: Payment, initiate: array<string, mixed>}
      */
-    public function initiatePayment(Subscriber $subscriber, Package $package, bool $autoRenew = false): array
-    {
+    public function initiatePayment(
+        Subscriber $subscriber,
+        Package $package,
+        bool $autoRenew = false,
+        array $hotspotContext = [],
+    ): array {
         $method = PaymentMethod::query()
             ->where('is_active', true)
             ->where('code', 'mpesa')
@@ -80,15 +84,22 @@ class PortalService
 
         ['payment' => $payment, 'initiate' => $initiate] = $this->payments->initiate($subscriber, $package, $method);
 
-        $payment->update([
-            'payload' => [
-                'portal' => true,
-                'phone' => $subscriber->phone,
-                'sms_queued' => false,
-                'access_token' => $this->makeAccessToken(),
-                'auto_renew' => $autoRenew,
-            ],
-        ]);
+        $payload = [
+            'portal' => true,
+            'phone' => $subscriber->phone,
+            'sms_queued' => false,
+            'access_token' => $this->makeAccessToken(),
+            'auto_renew' => $autoRenew,
+        ];
+
+        // RouterOS captive-portal context travels with the payment so a
+        // browser-driven completion can hand credentials straight back to
+        // the hotspot login page instead of stopping at the app portal.
+        if ($hotspotContext !== []) {
+            $payload['hotspot'] = $hotspotContext;
+        }
+
+        $payment->update(['payload' => $payload]);
 
         return ['payment' => $payment, 'initiate' => $initiate];
     }
@@ -118,12 +129,17 @@ class PortalService
 
     /**
      * For a successful portal payment: generate the fallback voucher, queue the
-     * SMS with the pin, and queue hotspot provisioning. Idempotent — the
-     * sms_queued flag prevents duplicate SMS/finding, and provisioning jobs are
-     * safe to re-run because they reconcile an idempotent router user name.
+     * SMS with the pin, and provision the hotspot user. Idempotent — the
+     * sms_queued flag prevents duplicate SMS/finding, and provisioning is safe
+     * to re-run because it reconciles an idempotent router user name. Pass
+     * $provisionNow for browser-driven captive-portal completions, where the
+     * user must exist on the router before redirecting back to it.
      */
-    public function handlePaymentSuccess(Payment $payment, Subscription $subscription): ?Voucher
-    {
+    public function handlePaymentSuccess(
+        Payment $payment,
+        Subscription $subscription,
+        bool $provisionNow = false,
+    ): ?Voucher {
         if (($payment->payload['portal'] ?? false) !== true) {
             return null;
         }
@@ -151,7 +167,15 @@ class PortalService
             ]);
         }
 
-        dispatch(new ProvisionHotspotSubscription($subscription->id));
+        // The captive-portal flow redirects the browser back to RouterOS
+        // immediately after success, so the hotspot user must exist before
+        // that redirect. Queue processing is still used everywhere else; the
+        // job is idempotent if it also runs later.
+        if ($provisionNow) {
+            $this->hotspot->provision($subscription);
+        } else {
+            dispatch(new ProvisionHotspotSubscription($subscription->id));
+        }
 
         if (($payload['auto_renew'] ?? false) === true) {
             $this->registerAutoRenew($payment, $subscription);

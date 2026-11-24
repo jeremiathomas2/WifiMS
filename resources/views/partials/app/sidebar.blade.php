@@ -8,6 +8,16 @@
 @endphp
 
 <aside class="sidebar" id="sidebar">
+    {{-- Restore collapsed state before the rest of the page renders so navigation does not flash/reset the menu. --}}
+    <script>
+        (function () {
+            try {
+                if (localStorage.getItem('wifi-manage-sidebar-collapsed') === '1') {
+                    document.getElementById('sidebar').classList.add('collapsed');
+                }
+            } catch (error) {}
+        }());
+    </script>
     <div class="sidebar-logo">
         <div class="logo-icon"><i class="fas fa-wifi"></i></div>
         <div class="logo-text">
@@ -23,8 +33,8 @@
         </div>
         <div class="nav-section">
             <div class="nav-section-label">Subscribers</div>
-            <div class="nav-item {{ request()->routeIs('subscribers.*') ? 'open' : '' }}" id="ni-users">
-                <button type="button" class="nav-link" onclick="toggleSubmenu('ni-users', event)" data-tooltip="Users"><span class="nav-icon"><i class="fas fa-users"></i></span><span class="nav-label">Users</span><span class="nav-badge">{{ number_format($sidebarSubscriberCount) }}</span><span class="nav-arrow"><i class="fas fa-chevron-right"></i></span></button>
+            <div class="nav-item has-submenu {{ request()->routeIs('subscribers.*') ? 'open' : '' }}" id="ni-users">
+                <button type="button" class="nav-link {{ request()->routeIs('subscribers.*') ? 'active' : '' }}" onclick="toggleSubmenu('ni-users', event)" data-tooltip="Users"><span class="nav-icon"><i class="fas fa-users"></i></span><span class="nav-label">Users</span><span class="nav-badge">{{ number_format($sidebarSubscriberCount) }}</span><span class="nav-arrow"><i class="fas fa-chevron-right"></i></span></button>
                 <ul class="submenu">
                     <li><a href="{{ route('subscribers.index') }}" class="submenu-item {{ request()->routeIs('subscribers.index') ? 'active' : '' }}">All Users</a></li>
                     <li><a href="{{ route('subscribers.active') }}" class="submenu-item {{ request()->routeIs('subscribers.active') ? 'active' : '' }}">Active</a></li>
@@ -32,8 +42,8 @@
                     <li><button type="button" class="submenu-item" onclick="openModal('addUserModal')">Add New User</button></li>
                 </ul>
             </div>
-            <div class="nav-item {{ request()->routeIs('subscriptions.*') ? 'open' : '' }}" id="ni-subs">
-                <button type="button" class="nav-link" onclick="toggleSubmenu('ni-subs', event)" data-tooltip="Subscriptions"><span class="nav-icon"><i class="fas fa-id-card"></i></span><span class="nav-label">Subscriptions</span><span class="nav-arrow"><i class="fas fa-chevron-right"></i></span></button>
+            <div class="nav-item has-submenu {{ request()->routeIs('subscriptions.*') ? 'open' : '' }}" id="ni-subs">
+                <button type="button" class="nav-link {{ request()->routeIs('subscriptions.*') ? 'active' : '' }}" onclick="toggleSubmenu('ni-subs', event)" data-tooltip="Subscriptions"><span class="nav-icon"><i class="fas fa-id-card"></i></span><span class="nav-label">Subscriptions</span><span class="nav-arrow"><i class="fas fa-chevron-right"></i></span></button>
                 <ul class="submenu">
                     <li><a href="{{ route('subscriptions.index') }}" class="submenu-item {{ request()->routeIs('subscriptions.index') ? 'active' : '' }}">All Plans</a></li>
                     <li><a href="{{ route('subscriptions.packages') }}" class="submenu-item {{ request()->routeIs('subscriptions.packages') ? 'active' : '' }}">Manage Packages</a></li>
@@ -58,8 +68,8 @@
             <div class="nav-item"><a href="{{ route('network.dhcp') }}" class="nav-link {{ request()->routeIs('network.dhcp') ? 'active' : '' }}" data-tooltip="DHCP"><span class="nav-icon"><i class="fas fa-server"></i></span><span class="nav-label">DHCP Leases</span></a></div>
             <div class="nav-item"><a href="{{ route('network.hotspot-servers') }}" class="nav-link {{ request()->routeIs('network.hotspot-servers') ? 'active' : '' }}" data-tooltip="Hotspot Servers"><span class="nav-icon"><i class="fas fa-tower-broadcast"></i></span><span class="nav-label">Hotspot Servers</span></a></div>
             <div class="nav-item"><a href="{{ route('network.hotspot-profiles') }}" class="nav-link {{ request()->routeIs('network.hotspot-profiles') ? 'active' : '' }}" data-tooltip="Hotspot Profiles"><span class="nav-icon"><i class="fas fa-layer-group"></i></span><span class="nav-label">Hotspot Profiles</span></a></div>
-            <div class="nav-item {{ request()->routeIs('wireless.*') ? 'open' : '' }}" id="ni-wireless">
-                <button type="button" class="nav-link" onclick="toggleSubmenu('ni-wireless', event)" data-tooltip="Wireless"><span class="nav-icon"><i class="fas fa-wifi"></i></span><span class="nav-label">Wireless</span><span class="nav-arrow"><i class="fas fa-chevron-right"></i></span></button>
+            <div class="nav-item has-submenu {{ request()->routeIs('wireless.*') ? 'open' : '' }}" id="ni-wireless">
+                <button type="button" class="nav-link {{ request()->routeIs('wireless.*') ? 'active' : '' }}" onclick="toggleSubmenu('ni-wireless', event)" data-tooltip="Wireless"><span class="nav-icon"><i class="fas fa-wifi"></i></span><span class="nav-label">Wireless</span><span class="nav-arrow"><i class="fas fa-chevron-right"></i></span></button>
                 <ul class="submenu">
                     <li><a href="{{ route('wireless.signal-monitor') }}" class="submenu-item {{ request()->routeIs('wireless.signal-monitor') ? 'active' : '' }}">Signal Monitor</a></li>
                 </ul>
@@ -69,8 +79,8 @@
             <div class="nav-section-label">System</div>
             <div class="nav-item"><a href="{{ route('reports.index') }}" class="nav-link {{ request()->routeIs('reports.index') ? 'active' : '' }}" data-tooltip="Reports"><span class="nav-icon"><i class="fas fa-file-chart-line"></i></span><span class="nav-label">Reports</span></a></div>
             <div class="nav-item"><a href="{{ route('portal.index') }}" target="_blank" rel="noopener" class="nav-link" data-tooltip="Customer Portal"><span class="nav-icon"><i class="fas fa-globe"></i></span><span class="nav-label">Customer Portal</span></a></div>
-            <div class="nav-item {{ request()->routeIs('settings.*') ? 'open' : '' }}" id="ni-settings">
-                <button type="button" class="nav-link" onclick="toggleSubmenu('ni-settings', event)" data-tooltip="Settings"><span class="nav-icon"><i class="fas fa-gear"></i></span><span class="nav-label">Settings</span><span class="nav-arrow"><i class="fas fa-chevron-right"></i></span></button>
+            <div class="nav-item has-submenu {{ request()->routeIs('settings.*') ? 'open' : '' }}" id="ni-settings">
+                <button type="button" class="nav-link {{ request()->routeIs('settings.*') ? 'active' : '' }}" onclick="toggleSubmenu('ni-settings', event)" data-tooltip="Settings"><span class="nav-icon"><i class="fas fa-gear"></i></span><span class="nav-label">Settings</span><span class="nav-arrow"><i class="fas fa-chevron-right"></i></span></button>
                 <ul class="submenu">
                     <li><a href="{{ route('settings.general') }}" class="submenu-item {{ request()->routeIs('settings.general') ? 'active' : '' }}">General</a></li>
                     <li><a href="{{ route('settings.integrations') }}" class="submenu-item {{ request()->routeIs('settings.integrations') ? 'active' : '' }}">Integrations</a></li>
