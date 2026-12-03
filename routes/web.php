@@ -12,6 +12,7 @@ use App\Http\Controllers\CaptivePortalController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HotspotPortalController;
 use App\Http\Controllers\NetworkMonitorController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PackageController;
 use App\Http\Controllers\PaymentCallbackController;
 use App\Http\Controllers\PaymentController;
@@ -74,6 +75,9 @@ Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->midd
 
 Route::middleware('auth')->group(function (): void {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard/analytics/export', [DashboardController::class, 'export'])
+        ->middleware('throttle:30,1')
+        ->name('dashboard.analytics.export');
     Route::get('/dashboard/analytics/{range?}', [DashboardController::class, 'analytics'])
         ->where('range', '[0-9]+')
         ->middleware('throttle:120,1')
@@ -82,6 +86,13 @@ Route::middleware('auth')->group(function (): void {
         ->middleware('throttle:60,1')
         ->name('dashboard.live');
     Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics.index');
+
+    Route::prefix('notifications')->name('notifications.')->group(function (): void {
+        Route::get('/', [NotificationController::class, 'index'])->name('index');
+        Route::post('/read-all', [NotificationController::class, 'readAll'])->name('read-all');
+        Route::post('/{notification}/read', [NotificationController::class, 'read'])->whereUuid('notification')->name('read');
+        Route::delete('/{notification}', [NotificationController::class, 'destroy'])->whereUuid('notification')->name('destroy');
+    });
 
     Route::prefix('subscribers')->name('subscribers.')->group(function (): void {
         Route::get('/', [SubscriberController::class, 'index'])->name('index');
@@ -110,7 +121,7 @@ Route::middleware('auth')->group(function (): void {
     Route::prefix('billing')->name('billing.')->group(function (): void {
         Route::get('/payments', [PaymentController::class, 'index'])->name('payments');
         Route::post('/payments', [PaymentController::class, 'store'])->name('payments.store');
-        Route::get('/mobile-money', fn () => view('billing.mobile-money'))->name('mobile-money');
+        Route::get('/mobile-money', [PaymentController::class, 'mobileMoney'])->name('mobile-money');
         Route::get('/auto-renew', [AutoRenewController::class, 'index'])->name('auto-renew');
         Route::get('/vouchers', [VoucherController::class, 'index'])->name('vouchers');
         Route::post('/vouchers', [VoucherController::class, 'store'])->middleware('admin')->name('vouchers.store');
@@ -137,18 +148,18 @@ Route::middleware('auth')->group(function (): void {
         Route::delete('/devices/{router}', [RouterController::class, 'destroy'])->middleware('admin')->name('devices.destroy');
         Route::get('/hotspot-servers', [NetworkMonitorController::class, 'hotspotActive'])->name('hotspot-servers');
         Route::get('/hotspot-profiles', [NetworkMonitorController::class, 'hotspotProfiles'])->name('hotspot-profiles');
-        Route::view('/walled-garden', 'network.walled-garden')->name('walled-garden');
-        Route::view('/login-page', 'network.login-page')->name('login-page');
+        Route::get('/walled-garden', [NetworkMonitorController::class, 'walledGarden'])->name('walled-garden');
+        Route::get('/login-page', [NetworkMonitorController::class, 'loginPage'])->name('login-page');
         Route::get('/interfaces', [NetworkMonitorController::class, 'interfaces'])->name('interfaces');
         Route::get('/dhcp', [NetworkMonitorController::class, 'dhcp'])->name('dhcp');
-        Route::view('/firewall', 'network.firewall')->name('firewall');
-        Route::view('/queues', 'network.queues')->name('queues');
-        Route::view('/pppoe', 'network.pppoe')->name('pppoe');
+        Route::get('/firewall', [NetworkMonitorController::class, 'firewall'])->name('firewall');
+        Route::get('/queues', [NetworkMonitorController::class, 'queues'])->name('queues');
+        Route::get('/pppoe', [NetworkMonitorController::class, 'pppoe'])->name('pppoe');
     });
 
     Route::prefix('wireless')->name('wireless.')->group(function (): void {
-        Route::view('/access-points', 'wireless.access-points')->name('access-points');
-        Route::view('/ssid-management', 'wireless.ssid-management')->name('ssid-management');
+        Route::get('/access-points', [NetworkMonitorController::class, 'accessPoints'])->name('access-points');
+        Route::get('/ssid-management', [NetworkMonitorController::class, 'wirelessInterfaces'])->name('ssid-management');
         Route::get('/signal-monitor', [NetworkMonitorController::class, 'signalMonitor'])->name('signal-monitor');
     });
 
@@ -166,6 +177,8 @@ Route::middleware('auth')->group(function (): void {
     Route::prefix('settings')->name('settings.')->group(function (): void {
         Route::get('/password', [ChangePasswordController::class, 'create'])->name('password');
         Route::post('/password', [ChangePasswordController::class, 'store'])->name('password.store');
+        Route::get('/notifications', [NotificationController::class, 'preferences'])->name('notifications');
+        Route::post('/notifications', [NotificationController::class, 'updatePreferences'])->name('notifications.update');
         Route::get('/general', [SettingController::class, 'general'])->name('general');
         Route::post('/general', [SettingController::class, 'store'])->defaults('group', 'general')->name('general.store');
         Route::get('/integrations', [SettingController::class, 'integrations'])->name('integrations');
@@ -174,6 +187,11 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/email-notifications', [SettingController::class, 'email'])->name('email-notifications');
         Route::post('/email-notifications', [SettingController::class, 'store'])->defaults('group', 'email')->name('email-notifications.store');
         Route::get('/backup-restore', [SettingController::class, 'backup'])->name('backup-restore');
-        Route::post('/backup-restore', [SettingController::class, 'backupRun'])->name('backup-restore.run');
+        Route::post('/backup-restore/run', [SettingController::class, 'backupRun'])->name('backup-restore.run');
+        Route::post('/backup-restore/plan', [SettingController::class, 'backupPlan'])->name('backup-restore.plan');
+        Route::get('/backup-restore/download/{file}', [SettingController::class, 'backupDownload'])
+            ->where('file', '[A-Za-z0-9._-]+')->name('backup-restore.download');
+        Route::delete('/backup-restore/{file}', [SettingController::class, 'backupDelete'])
+            ->where('file', '[A-Za-z0-9._-]+')->name('backup-restore.destroy');
     });
 });

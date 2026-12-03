@@ -77,7 +77,7 @@
 <div class="card" style="padding:0;overflow:hidden;">
     <div class="table-wrapper" style="border:none;">
         <table>
-            <thead><tr><th>Payment</th><th>Subscriber</th><th>Amount</th><th>Reason</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th>Payment</th><th>Subscriber</th><th>Amount</th><th>Reason</th><th>Status</th><th class="text-right">Actions</th></tr></thead>
             <tbody>
                 @forelse ($refunds as $refund)
                     <tr>
@@ -92,16 +92,16 @@
                         </td>
                         <td>
                             @if ($refund->status === 'pending' && auth()->user()->isAdmin())
-                                <div class="flex gap-8">
+                                <x-table-actions :label="'Actions for refund '.$refund->payment->reference">
                                     <form method="POST" action="{{ route('billing.refunds.approve', $refund) }}">
                                         @csrf
-                                        <button type="submit" class="btn btn-primary btn-sm">Approve</button>
+                                        <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-check"></i> Approve refund</button>
                                     </form>
                                     <form method="POST" action="{{ route('billing.refunds.reject', $refund) }}">
                                         @csrf
-                                        <button type="submit" class="btn btn-danger btn-sm">Reject</button>
+                                        <button type="submit" class="btn btn-danger btn-sm"><i class="fas fa-xmark"></i> Reject refund</button>
                                     </form>
-                                </div>
+                                </x-table-actions>
                             @endif
                         </td>
                     </tr>
@@ -111,6 +111,6 @@
             </tbody>
         </table>
     </div>
-    <div style="padding:12px 20px;">{{ $refunds->links() }}</div>
+    {{ $refunds->links() }}
 </div>
 @endsection

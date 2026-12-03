@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Services\Payments\FakePaymentGateway;
 use App\Services\Payments\PaymentGateway;
 use App\Services\Payments\SelcomPaymentGateway;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use RuntimeException;
@@ -34,6 +35,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Paginator::defaultView('vendor.pagination.onlink');
+
         View::composer('partials.app.sidebar', function ($view): void {
             $view->with('sidebarSubscriberCount', \App\Models\Subscriber::query()->count());
         });

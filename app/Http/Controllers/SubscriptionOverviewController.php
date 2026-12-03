@@ -75,7 +75,7 @@ class SubscriptionOverviewController extends Controller
             ->with(['subscriber', 'package'])
             ->when($request->filled('status') && in_array($request->string('status'), ['active', 'expired', 'void'], true), fn ($q) => $q->where('status', $request->string('status')))
             ->latest('expires_at')
-            ->paginate(20)
+            ->paginate($this->perPage($request))
             ->withQueryString();
 
         return view('subscriptions.index', compact('stats', 'rows', 'subscriptions', 'packages'));

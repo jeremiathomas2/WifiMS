@@ -34,7 +34,7 @@ class VoucherController extends Controller
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
             ->when($request->filled('search'), fn ($q) => $q->where('pin', 'like', "%{$request->string('search')}%"))
             ->latest()
-            ->paginate(30)
+            ->paginate($this->perPage($request, 30))
             ->withQueryString();
 
         $packages = Package::where('is_active', true)->get();

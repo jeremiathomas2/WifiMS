@@ -91,6 +91,6 @@
             </tbody>
         </table>
     </div>
-    <div class="pagination-wrap">{{ $subscriptions->links() }}</div>
+    {{ $subscriptions->links() }}
 </div>
 @endsection

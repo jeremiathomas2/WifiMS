@@ -1,4 +1,27 @@
-<div class="notif-panel" id="notifPanel"><div class="notif-header"><h3>Notifications</h3><button type="button" class="btn btn-secondary btn-sm">Mark all read</button></div><div class="notif-list"><div class="notif-item unread"><div class="notif-dot" style="background:var(--red)"></div><div><div class="notif-text"><strong>Hostel-B-AP</strong> CPU usage is critically high at 87%.</div><div class="notif-time">2 minutes ago</div></div></div><div class="notif-item unread"><div class="notif-dot" style="background:var(--yellow)"></div><div><div class="notif-text"><strong>Peter Baraka</strong> expires in 30 minutes.</div><div class="notif-time">5 minutes ago</div></div></div></div></div>
+<div class="notif-panel" id="notifPanel"
+     data-endpoint="{{ route('notifications.index') }}"
+     data-read-all="{{ route('notifications.read-all') }}"
+     data-read-template="{{ route('notifications.read', ['notification' => '__ID__']) }}"
+     data-destroy-template="{{ route('notifications.destroy', ['notification' => '__ID__']) }}"
+     aria-label="Notifications">
+    <div class="notif-header">
+        <div>
+            <h3>Notifications</h3>
+            <span class="notif-unread-label" id="notifUnreadLabel">Loading…</span>
+        </div>
+        <div class="notif-header-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="notifMarkAll">Mark all read</button>
+            <button type="button" class="modal-close" id="notifClose" aria-label="Close notifications"><i class="fas fa-times"></i></button>
+        </div>
+    </div>
+    <div class="notif-list" id="notifList" aria-live="polite">
+        <div class="notif-loading"><span class="spinner"></span> Loading notifications…</div>
+    </div>
+    <div class="notif-footer">
+        <a href="{{ route('settings.notifications') }}">Notification preferences</a>
+        <span>Latest 30</span>
+    </div>
+</div>
 <div class="settings-panel" id="settingsPanel"><div class="settings-panel-header"><h3>UI Customization</h3><button type="button" class="modal-close" onclick="closeSettings()"><i class="fas fa-times"></i></button></div><div class="settings-section"><div class="settings-row"><label>Dark / Light Mode</label><button type="button" class="toggle-switch" id="themeTogglePanel" onclick="toggleTheme()"></button></div></div><div class="settings-section"><div class="color-swatches"><button type="button" class="swatch active" style="background:#0f172a;" data-var="--sidebar-bg" data-val="#0f172a" onclick="setColor(this)"></button><button type="button" class="swatch" style="background:#1e3a5f;" data-var="--sidebar-bg" data-val="#1e3a5f" onclick="setColor(this)"></button><button type="button" class="swatch" style="background:#06b6d4;" data-val="#06b6d4" onclick="setAccent(this)"></button></div></div><div class="settings-section"><div class="settings-row"><label>Compact Sidebar</label><button type="button" class="toggle-switch" id="compactToggle" onclick="toggleCompactSidebar()"></button></div><div class="settings-row"><label>Transitions</label><button type="button" class="toggle-switch on" id="animToggle" onclick="toggleAnimations()"></button></div><div class="settings-row"><label>Hover Effects</label><button type="button" class="toggle-switch on" id="hoverToggle" onclick="toggleHover()"></button></div></div><div class="settings-section"><button type="button" class="btn btn-secondary w-full" onclick="resetSettings()">Reset to Defaults</button></div></div>
 
 <div class="modal-overlay" id="addUserModal">

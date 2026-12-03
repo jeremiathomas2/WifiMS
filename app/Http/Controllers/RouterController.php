@@ -6,6 +6,7 @@ use App\Http\Requests\RouterRequest;
 use App\Models\Branch;
 use App\Models\Router;
 use App\Services\Network\NetworkDeviceService;
+use App\Services\Notifications\InAppNotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
@@ -112,6 +113,14 @@ class RouterController extends Controller
 
             return back()->with('status', "Device {$router->name} is online.");
         } catch (\Throwable $e) {
+            app(InAppNotificationService::class)->notifyRoles(
+                'network_alert',
+                'Device unreachable',
+                "{$router->name} could not be reached during a sync: {$e->getMessage()}",
+                route('network.devices.show', $router),
+                'error',
+            );
+
             return back()->withErrors(['router' => "Could not reach {$router->name}: {$e->getMessage()}"]);
         }
     }

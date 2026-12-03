@@ -7,13 +7,17 @@ use App\Models\Branch;
 use App\Models\Router;
 use App\Models\Subscriber;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class BranchController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $branches = Branch::withCount(['subscribers', 'routers'])->latest()->get();
+        $branches = Branch::withCount(['subscribers', 'routers'])
+            ->latest()
+            ->paginate($this->perPage($request))
+            ->withQueryString();
 
         $stats = [
             'total' => Branch::count(),

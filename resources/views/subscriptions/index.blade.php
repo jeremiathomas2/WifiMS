@@ -117,24 +117,24 @@
                             </span>
                         </td>
                         <td>
-                            <div class="flex gap-8" style="justify-content:flex-end;">
-                                @auth
-                                    @if (auth()->user()->isAdmin())
-                                        <button type="button" class="btn btn-secondary btn-sm" data-url="{{ route('subscriptions.extend', $subscription) }}" onclick="openExtendModal(this, {{ $subscription->id }}, '{{ addslashes($subscription->subscriber?->name ?? '') }}')" title="Extend"><i class="fas fa-calendar-plus"></i></button>
+                            @auth
+                                @if (auth()->user()->isAdmin())
+                                    <x-table-actions :label="'Actions for '.($subscription->subscriber?->name ?? 'subscription')">
+                                        <button type="button" class="btn btn-secondary btn-sm" data-url="{{ route('subscriptions.extend', $subscription) }}" onclick="openExtendModal(this, {{ $subscription->id }}, '{{ addslashes($subscription->subscriber?->name ?? '') }}')"><i class="fas fa-calendar-plus"></i> Extend</button>
                                         @if ($subscription->isActive())
-                                            <form method="POST" action="{{ route('subscriptions.cancel', $subscription) }}" onsubmit="return confirm('Cancel this subscription for {{ $subscription->subscriber?->name }}?');">
+                                            <form method="POST" action="{{ route('subscriptions.cancel', $subscription) }}" data-confirm="Cancel this subscription for {{ $subscription->subscriber?->name }}?" data-confirm-title="Cancel subscription" data-confirm-ok="Cancel subscription">
                                                 @csrf
-                                                <button type="submit" class="btn btn-danger btn-sm" title="Cancel"><i class="fas fa-ban"></i></button>
+                                                <button type="submit" class="btn btn-secondary btn-sm"><i class="fas fa-ban"></i> Cancel</button>
                                             </form>
                                         @endif
-                                        <form method="POST" action="{{ route('subscriptions.destroy', $subscription) }}" onsubmit="return confirm('Delete this subscription for {{ $subscription->subscriber?->name }}?');">
+                                        <form method="POST" action="{{ route('subscriptions.destroy', $subscription) }}" data-confirm="Delete this subscription for {{ $subscription->subscriber?->name }}?" data-confirm-title="Delete subscription" data-confirm-ok="Delete" data-confirm-danger>
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="btn btn-danger btn-sm" title="Delete"><i class="fas fa-trash"></i></button>
+                                            <button type="submit" class="btn btn-danger btn-sm"><i class="fas fa-trash"></i> Delete</button>
                                         </form>
-                                    @endif
-                                @endauth
-                            </div>
+                                    </x-table-actions>
+                                @endif
+                            @endauth
                         </td>
                     </tr>
                 @empty
@@ -143,7 +143,7 @@
             </tbody>
         </table>
     </div>
-    <div style="padding:12px 20px;">{{ $subscriptions->links() }}</div>
+    {{ $subscriptions->links() }}
 </div>
 @endsection
 

@@ -63,7 +63,7 @@
                         <i class="fas {{ $package->is_active ? 'fa-eye-slash' : 'fa-eye' }}"></i> {{ $package->is_active ? 'Hide' : 'Show' }}
                     </button>
                 </form>
-                <form method="POST" action="{{ route('subscriptions.packages.destroy', $package) }}" onsubmit="return confirm('Delete {{ $package->name }}?');" style="flex:1;">
+                <form method="POST" action="{{ route('subscriptions.packages.destroy', $package) }}" data-confirm="Delete {{ $package->name }}?" data-confirm-title="Delete package" data-confirm-ok="Delete" data-confirm-danger style="flex:1;">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="btn btn-danger btn-sm w-full"><i class="fas fa-trash"></i> Delete</button>
@@ -142,7 +142,7 @@
                         </span>
                     </td>
                     <td>
-                        <div class="plan-table-actions">
+                        <x-table-actions :label="'Actions for '.$package->name">
                             <button type="button" class="btn btn-secondary btn-sm"
                                     onclick="openEditPackageModal(this)"
                                     data-id="{{ $package->id }}"
@@ -157,20 +157,20 @@
                                     data-description="{{ $package->description }}"
                                     data-active="{{ $package->is_active ? '1' : '' }}"
                                     data-featured="{{ $package->is_featured ? '1' : '' }}">
-                                <i class="fas fa-pen"></i> Edit
+                                <i class="fas fa-pen"></i> Edit package
                             </button>
                             <form method="POST" action="{{ route('subscriptions.packages.toggle', $package) }}">
                                 @csrf
-                                <button type="submit" class="btn btn-sm {{ $package->is_active ? 'btn-danger' : 'btn-primary' }}" title="{{ $package->is_active ? 'Hide from customer portal' : 'Show on customer portal' }}">
-                                    <i class="fas {{ $package->is_active ? 'fa-eye-slash' : 'fa-eye' }}"></i> {{ $package->is_active ? 'Hide' : 'Show' }}
+                                <button type="submit" class="btn btn-sm {{ $package->is_active ? 'btn-secondary' : 'btn-primary' }}">
+                                    <i class="fas {{ $package->is_active ? 'fa-eye-slash' : 'fa-eye' }}"></i> {{ $package->is_active ? 'Hide from portal' : 'Show on portal' }}
                                 </button>
                             </form>
-                            <form method="POST" action="{{ route('subscriptions.packages.destroy', $package) }}" onsubmit="return confirm('Delete {{ $package->name }}?');">
+                            <form method="POST" action="{{ route('subscriptions.packages.destroy', $package) }}" data-confirm="Delete {{ $package->name }}?" data-confirm-title="Delete package" data-confirm-ok="Delete" data-confirm-danger>
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="btn btn-danger btn-sm"><i class="fas fa-trash"></i> Delete</button>
+                                <button type="submit" class="btn btn-danger btn-sm"><i class="fas fa-trash"></i> Delete package</button>
                             </form>
-                        </div>
+                        </x-table-actions>
                     </td>
                 </tr>
             @empty

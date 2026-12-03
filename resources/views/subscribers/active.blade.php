@@ -37,6 +37,6 @@
             </tbody>
         </table>
     </div>
-    <div style="padding:12px 20px;">{{ $subscribers->links() }}</div>
+    {{ $subscribers->links() }}
 </div>
 @endsection

@@ -74,7 +74,8 @@
 
 @push('scripts')
 <script>
-document.addEventListener('DOMContentLoaded', function () {
+(function () {
+function init() {
     function applyVendor(vendor) {
         var isMik = vendor === 'mikrotik';
         var isOmada = vendor === 'tplink_omada';
@@ -91,6 +92,12 @@ document.addEventListener('DOMContentLoaded', function () {
         sel.addEventListener('change', function () { applyVendor(sel.value); });
         applyVendor(sel.value);
     }
-});
+}
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+} else {
+    init();
+}
+}());
 </script>
 @endpush

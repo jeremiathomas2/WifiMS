@@ -32,7 +32,7 @@
         <div class="stat-change">Across branches</div>
     </div>
     <div class="stat-card purple">
-        <div class="stat-icon purple"><i class="fas fa-router"></i></div>
+        <div class="stat-icon purple"><i class="fas fa-ethernet"></i></div>
         <div class="stat-label">Routers</div>
         <div class="stat-value">{{ $stats['routers'] }}</div>
         <div class="stat-change">Deployed devices</div>
@@ -42,7 +42,7 @@
 <div class="card" style="padding:0;overflow:hidden;">
     <div class="table-wrapper" style="border:none;">
         <table>
-            <thead><tr><th>Name</th><th>City</th><th>Manager</th><th>Phone</th><th>Subscribers</th><th>Routers</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th>Name</th><th>City</th><th>Manager</th><th>Phone</th><th>Subscribers</th><th>Routers</th><th>Status</th><th class="text-right">Actions</th></tr></thead>
             <tbody>
                 @forelse ($branches as $branch)
                     <tr>
@@ -54,11 +54,14 @@
                         <td>{{ $branch->routers_count }}</td>
                         <td><span class="badge {{ $branch->status === 'active' ? 'badge-green' : 'badge-gray' }}">{{ ucfirst($branch->status) }}</span></td>
                         <td>
-                            <form method="POST" action="{{ route('sites.branches.destroy', $branch) }}" onsubmit="return confirm('Delete {{ $branch->name }}?');">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>
-                            </form>
+                            <x-table-actions :label="'Actions for '.$branch->name">
+                                <a class="btn btn-secondary btn-sm" href="{{ route('subscribers.index', ['branch_id' => $branch->id]) }}"><i class="fas fa-users"></i> View subscribers</a>
+                                <form method="POST" action="{{ route('sites.branches.destroy', $branch) }}" data-confirm="Delete {{ $branch->name }}?" data-confirm-title="Delete branch" data-confirm-ok="Delete" data-confirm-danger>
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-danger btn-sm"><i class="fas fa-trash"></i> Delete branch</button>
+                                </form>
+                            </x-table-actions>
                         </td>
                     </tr>
                 @empty
@@ -67,6 +70,7 @@
             </tbody>
         </table>
     </div>
+    {{ $branches->links() }}
 </div>
 
 <div class="modal-overlay" id="addBranchModal">

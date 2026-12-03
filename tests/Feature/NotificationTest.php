@@ -11,6 +11,7 @@ use App\Models\Setting;
 use App\Models\Subscriber;
 use App\Models\Subscription;
 use App\Models\User;
+use App\Notifications\OperationalNotification;
 use App\Services\Payments\FakePaymentGateway;
 use App\Services\Payments\PaymentGateway;
 use App\Services\Payments\PaymentService;
@@ -130,6 +131,46 @@ class NotificationTest extends TestCase
         $this->assertNotEmpty($messages);
         $this->assertStringContainsString('SMS dispatch', $messages[0]);
         Mail::assertSent(ExpiryReminder::class, fn ($mail) => $mail->hasTo('reminder@example.com'));
+    }
+
+    public function test_expiry_summary_is_sent_in_app_when_sms_and_email_are_disabled(): void
+    {
+        Setting::set('sms.provider', 'none');
+        Setting::set('email.expiry_reminders_enabled', 0);
+
+        $user = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $package = $this->package();
+        $subscriber = Subscriber::create([
+            'name' => 'Expiring User',
+            'phone' => '+255715678901',
+            'email' => 'expiring@example.com',
+            'status' => 'active',
+            'created_by' => $user->id,
+        ]);
+
+        Subscription::create([
+            'subscriber_id' => $subscriber->id,
+            'package_id' => $package->id,
+            'starts_at' => now(),
+            'expires_at' => now()->addHours(12),
+            'status' => 'active',
+            'amount' => 2000,
+        ]);
+
+        Mail::fake();
+
+        $this->artisan('subscriber:remind')->assertSuccessful();
+
+        Mail::assertNothingSent();
+        $this->assertDatabaseHas('notifications', [
+            'notifiable_id' => $user->id,
+            'notifiable_type' => User::class,
+            'type' => OperationalNotification::class,
+        ]);
+
+        $notification = $user->notifications()->first();
+        $this->assertSame('expiry_alert', $notification->data['event']);
+        $this->assertStringContainsString('1 subscriber(s)', $notification->data['message']);
     }
 
     public function test_payment_completion_sends_receipt_when_enabled(): void

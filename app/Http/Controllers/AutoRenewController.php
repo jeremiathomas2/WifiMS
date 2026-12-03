@@ -3,17 +3,19 @@
 namespace App\Http\Controllers;
 
 use App\Models\Subscription;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class AutoRenewController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $subscriptions = Subscription::query()
             ->where('auto_renew', true)
             ->with(['subscriber', 'package', 'payments'])
             ->orderBy('expires_at')
-            ->paginate(20);
+            ->paginate($this->perPage($request))
+            ->withQueryString();
 
         $stats = [
             'enabled' => config('payment.billing.auto_renew.enabled', true),

@@ -22,7 +22,7 @@
 
 <div class="stats-grid">
     <div class="stat-card blue">
-        <div class="stat-icon blue"><i class="fas fa-router"></i></div>
+        <div class="stat-icon blue"><i class="fas fa-ethernet"></i></div>
         <div class="stat-label">Total Devices</div>
         <div class="stat-value">{{ $stats['total'] }}</div>
         <div class="stat-change">Registered</div>
@@ -85,7 +85,7 @@
                     <button type="submit" class="btn btn-secondary btn-sm w-full"><i class="fas fa-sync"></i> Sync</button>
                 </form>
                 @if (auth()->user()->isAdmin())
-                    <form method="POST" action="{{ route('network.devices.destroy', $router) }}" onsubmit="return confirm('Remove {{ $router->name }}?');">
+                    <form method="POST" action="{{ route('network.devices.destroy', $router) }}" data-confirm="Remove {{ $router->name }}?" data-confirm-title="Remove device" data-confirm-ok="Remove" data-confirm-danger>
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>
@@ -145,7 +145,8 @@
 
 @push('scripts')
 <script>
-document.addEventListener('DOMContentLoaded', function () {
+(function () {
+function init() {
     var hints = {
         mikrotik: 'MikroTik devices are fully managed (hotspot users, limits, sessions).',
         tplink_omada: 'Omada controller: Full management (APs, clients, block/kick). Requires base URL + credentials.',
@@ -169,6 +170,12 @@ document.addEventListener('DOMContentLoaded', function () {
         sel.addEventListener('change', function () { applyVendor(sel.value); });
         applyVendor(sel.value);
     }
-});
+}
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+} else {
+    init();
+}
+}());
 </script>
 @endpush

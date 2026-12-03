@@ -5,78 +5,80 @@ namespace App\Http\Controllers;
 use App\Models\Payment;
 use App\Models\Subscriber;
 use App\Models\Subscription;
+use App\Services\Analytics\AnalyticsPeriod;
+use App\Services\Analytics\DashboardAnalytics;
 use Illuminate\View\View;
 
 class AnalyticsController extends Controller
 {
-    public function index(): View
+    public function index(DashboardAnalytics $analytics): View
     {
+        $period = AnalyticsPeriod::lastDays(30);
+        $snapshot = $analytics->snapshot($period);
+        $last7 = $analytics->snapshot(AnalyticsPeriod::lastDays(7));
+        $peakHour = $this->peakHourFrom($snapshot['heatmap']);
+
         $stats = [
             'new_users_today' => Subscriber::where('created_at', '>=', now()->startOfDay())->count(),
             'renewals_today' => Payment::where('status', Payment::STATUS_SUCCESS)
                 ->where('paid_at', '>=', now()->startOfDay())
                 ->count(),
-            'avg_session_minutes' => $this->averageSessionMinutes(),
+            'active_subscriptions' => $snapshot['kpis']['active_subscriptions']['value'],
+            'success_rate' => $snapshot['kpis']['success_rate']['value'],
             'renewal_rate' => $this->renewalRate(),
-            'peak_hour' => $this->peakHour(),
+            'peak_hour' => $peakHour,
         ];
 
-        $last7 = collect(range(6, 0))->map(function (int $offset) {
-            $day = now()->subDays($offset);
+        $chart = collect($last7['signups']['labels'])->map(fn (string $label, int $index) => [
+            'label' => $label,
+            'signups' => $last7['signups']['values'][$index] ?? 0,
+            'payments' => $last7['payments']['current'][$index] ?? 0,
+        ]);
 
-            return [
-                'label' => $day->format('D'),
-                'signups' => Subscriber::whereBetween('created_at', [$day->startOfDay(), $day->endOfDay()])->count(),
-                'payments' => Payment::where('status', Payment::STATUS_SUCCESS)
-                    ->whereBetween('paid_at', [$day->startOfDay(), $day->endOfDay()])
-                    ->count(),
-            ];
-        });
-
-        return view('analytics.index', compact('stats', 'last7'));
-    }
-
-    private function averageSessionMinutes(): float
-    {
-        $total = Subscription::query()
-            ->where('status', 'active')
-            ->where('expires_at', '>', now())
-            ->count();
-
-        return $total > 0 ? round(180 * (1 - (1 / $total)), 1) : 0.0;
+        return view('analytics.index', compact('stats', 'chart', 'snapshot'));
     }
 
     private function renewalRate(): float
     {
-        $total = Subscription::count();
+        $subscribersWithPlans = Subscription::query()
+            ->distinct()
+            ->count('subscriber_id');
 
-        if ($total === 0) {
+        if ($subscribersWithPlans === 0) {
             return 0.0;
         }
 
-        $multi = Subscription::select('subscriber_id')
+        $multi = Subscription::query()
+            ->select('subscriber_id')
             ->groupBy('subscriber_id')
             ->havingRaw('COUNT(*) >= 2')
+            ->get()
             ->count();
 
-        return round(($multi / $total) * 100, 1);
+        return round(($multi / $subscribersWithPlans) * 100, 1);
     }
 
-    private function peakHour(): string
+    /**
+     * @param  array{labels:array<int,string>,series:array<int,array{name:string,data:array<int,int>}>,max:int}  $heatmap
+     */
+    private function peakHourFrom(array $heatmap): string
     {
-        $row = Payment::selectRaw('HOUR(paid_at) as hour, COUNT(*) as total')
-            ->where('status', Payment::STATUS_SUCCESS)
-            ->where('paid_at', '>=', now()->subDays(30))
-            ->groupBy('hour')
-            ->orderByDesc('total')
-            ->first();
+        $peakDay = null;
+        $peakHour = null;
+        $peakTotal = 0;
 
-        if ($row === null) {
-            return '19:00 - 22:00';
+        foreach ($heatmap['series'] as $day) {
+            foreach ($day['data'] as $hour => $value) {
+                if ($value > $peakTotal) {
+                    $peakTotal = $value;
+                    $peakDay = $day['name'];
+                    $peakHour = $heatmap['labels'][$hour] ?? null;
+                }
+            }
         }
 
-        $start = $row->hour;
-
-        return sprintf('%02d:00 - %02d:00', $start, ($start + 3) % 24);
+        return $peakDay !== null && $peakHour !== null
+            ? $peakDay.' '.$peakHour.':00'
+            : 'No activity yet';
     }
 }

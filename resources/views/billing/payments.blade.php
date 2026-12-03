@@ -112,6 +112,6 @@
             </tbody>
         </table>
     </div>
-    <div style="padding:12px 20px;">{{ $payments->links() }}</div>
+    {{ $payments->links() }}
 </div>
 @endsection

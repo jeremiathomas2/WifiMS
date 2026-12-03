@@ -1,12 +1,3 @@
-@php
-    $user = auth()->user();
-    $initials = collect(explode(' ', $user?->name ?? 'Super Admin'))
-        ->filter()
-        ->take(2)
-        ->map(fn (string $part): string => strtoupper(substr($part, 0, 1)))
-        ->implode('');
-@endphp
-
 <aside class="sidebar" id="sidebar">
     {{-- Restore collapsed state before the rest of the page renders so navigation does not flash/reset the menu. --}}
     <script>
@@ -36,18 +27,18 @@
             <div class="nav-item has-submenu {{ request()->routeIs('subscribers.*') ? 'open' : '' }}" id="ni-users">
                 <button type="button" class="nav-link {{ request()->routeIs('subscribers.*') ? 'active' : '' }}" onclick="toggleSubmenu('ni-users', event)" data-tooltip="Users"><span class="nav-icon"><i class="fas fa-users"></i></span><span class="nav-label">Users</span><span class="nav-badge">{{ number_format($sidebarSubscriberCount) }}</span><span class="nav-arrow"><i class="fas fa-chevron-right"></i></span></button>
                 <ul class="submenu">
-                    <li><a href="{{ route('subscribers.index') }}" class="submenu-item {{ request()->routeIs('subscribers.index') ? 'active' : '' }}">All Users</a></li>
-                    <li><a href="{{ route('subscribers.active') }}" class="submenu-item {{ request()->routeIs('subscribers.active') ? 'active' : '' }}">Active</a></li>
-                    <li><a href="{{ route('subscribers.expired') }}" class="submenu-item {{ request()->routeIs('subscribers.expired') ? 'active' : '' }}">Expired</a></li>
-                    <li><button type="button" class="submenu-item" onclick="openModal('addUserModal')">Add New User</button></li>
+                    <li><a href="{{ route('subscribers.index') }}" class="submenu-item {{ request()->routeIs('subscribers.index') ? 'active' : '' }}"><i class="fas fa-list submenu-icon"></i><span>All Users</span></a></li>
+                    <li><a href="{{ route('subscribers.active') }}" class="submenu-item {{ request()->routeIs('subscribers.active') ? 'active' : '' }}"><i class="fas fa-user-check submenu-icon"></i><span>Active</span></a></li>
+                    <li><a href="{{ route('subscribers.expired') }}" class="submenu-item {{ request()->routeIs('subscribers.expired') ? 'active' : '' }}"><i class="fas fa-user-clock submenu-icon"></i><span>Expired</span></a></li>
+                    <li><button type="button" class="submenu-item" onclick="openModal('addUserModal')"><i class="fas fa-user-plus submenu-icon"></i><span>Add New User</span></button></li>
                 </ul>
             </div>
             <div class="nav-item has-submenu {{ request()->routeIs('subscriptions.*') ? 'open' : '' }}" id="ni-subs">
                 <button type="button" class="nav-link {{ request()->routeIs('subscriptions.*') ? 'active' : '' }}" onclick="toggleSubmenu('ni-subs', event)" data-tooltip="Subscriptions"><span class="nav-icon"><i class="fas fa-id-card"></i></span><span class="nav-label">Subscriptions</span><span class="nav-arrow"><i class="fas fa-chevron-right"></i></span></button>
                 <ul class="submenu">
-                    <li><a href="{{ route('subscriptions.index') }}" class="submenu-item {{ request()->routeIs('subscriptions.index') ? 'active' : '' }}">All Plans</a></li>
-                    <li><a href="{{ route('subscriptions.packages') }}" class="submenu-item {{ request()->routeIs('subscriptions.packages') ? 'active' : '' }}">Manage Packages</a></li>
-                    <li><button type="button" class="submenu-item" onclick="openModal('addPlanModal')">Create Package</button></li>
+                    <li><a href="{{ route('subscriptions.index') }}" class="submenu-item {{ request()->routeIs('subscriptions.index') ? 'active' : '' }}"><i class="fas fa-list submenu-icon"></i><span>All Plans</span></a></li>
+                    <li><a href="{{ route('subscriptions.packages') }}" class="submenu-item {{ request()->routeIs('subscriptions.packages') ? 'active' : '' }}"><i class="fas fa-boxes-stacked submenu-icon"></i><span>Manage Packages</span></a></li>
+                    <li><button type="button" class="submenu-item" onclick="openModal('addPlanModal')"><i class="fas fa-plus submenu-icon"></i><span>Create Package</span></button></li>
                 </ul>
             </div>
         </div>
@@ -63,7 +54,7 @@
         </div>
         <div class="nav-section">
             <div class="nav-section-label">Network</div>
-            <div class="nav-item"><a href="{{ route('network.devices') }}" class="nav-link {{ request()->routeIs('network.devices') ? 'active' : '' }}" data-tooltip="Devices"><span class="nav-icon"><i class="fas fa-router"></i></span><span class="nav-label">Devices</span></a></div>
+            <div class="nav-item"><a href="{{ route('network.devices') }}" class="nav-link {{ request()->routeIs('network.devices') ? 'active' : '' }}" data-tooltip="Devices"><span class="nav-icon"><i class="fas fa-ethernet"></i></span><span class="nav-label">Devices</span></a></div>
             <div class="nav-item"><a href="{{ route('network.interfaces') }}" class="nav-link {{ request()->routeIs('network.interfaces') ? 'active' : '' }}" data-tooltip="Interfaces"><span class="nav-icon"><i class="fas fa-network-wired"></i></span><span class="nav-label">Interfaces</span></a></div>
             <div class="nav-item"><a href="{{ route('network.dhcp') }}" class="nav-link {{ request()->routeIs('network.dhcp') ? 'active' : '' }}" data-tooltip="DHCP"><span class="nav-icon"><i class="fas fa-server"></i></span><span class="nav-label">DHCP Leases</span></a></div>
             <div class="nav-item"><a href="{{ route('network.hotspot-servers') }}" class="nav-link {{ request()->routeIs('network.hotspot-servers') ? 'active' : '' }}" data-tooltip="Hotspot Servers"><span class="nav-icon"><i class="fas fa-tower-broadcast"></i></span><span class="nav-label">Hotspot Servers</span></a></div>
@@ -71,40 +62,26 @@
             <div class="nav-item has-submenu {{ request()->routeIs('wireless.*') ? 'open' : '' }}" id="ni-wireless">
                 <button type="button" class="nav-link {{ request()->routeIs('wireless.*') ? 'active' : '' }}" onclick="toggleSubmenu('ni-wireless', event)" data-tooltip="Wireless"><span class="nav-icon"><i class="fas fa-wifi"></i></span><span class="nav-label">Wireless</span><span class="nav-arrow"><i class="fas fa-chevron-right"></i></span></button>
                 <ul class="submenu">
-                    <li><a href="{{ route('wireless.signal-monitor') }}" class="submenu-item {{ request()->routeIs('wireless.signal-monitor') ? 'active' : '' }}">Signal Monitor</a></li>
+                    <li><a href="{{ route('wireless.signal-monitor') }}" class="submenu-item {{ request()->routeIs('wireless.signal-monitor') ? 'active' : '' }}"><i class="fas fa-signal submenu-icon"></i><span>Signal Monitor</span></a></li>
                 </ul>
             </div>
         </div>
         <div class="nav-section">
             <div class="nav-section-label">System</div>
-            <div class="nav-item"><a href="{{ route('reports.index') }}" class="nav-link {{ request()->routeIs('reports.index') ? 'active' : '' }}" data-tooltip="Reports"><span class="nav-icon"><i class="fas fa-file-chart-line"></i></span><span class="nav-label">Reports</span></a></div>
+            <div class="nav-item"><a href="{{ route('reports.index') }}" class="nav-link {{ request()->routeIs('reports.index') ? 'active' : '' }}" data-tooltip="Reports"><span class="nav-icon"><i class="fas fa-file-lines"></i></span><span class="nav-label">Reports</span></a></div>
             <div class="nav-item"><a href="{{ route('portal.index') }}" target="_blank" rel="noopener" class="nav-link" data-tooltip="Customer Portal"><span class="nav-icon"><i class="fas fa-globe"></i></span><span class="nav-label">Customer Portal</span></a></div>
             <div class="nav-item has-submenu {{ request()->routeIs('settings.*') ? 'open' : '' }}" id="ni-settings">
                 <button type="button" class="nav-link {{ request()->routeIs('settings.*') ? 'active' : '' }}" onclick="toggleSubmenu('ni-settings', event)" data-tooltip="Settings"><span class="nav-icon"><i class="fas fa-gear"></i></span><span class="nav-label">Settings</span><span class="nav-arrow"><i class="fas fa-chevron-right"></i></span></button>
                 <ul class="submenu">
-                    <li><a href="{{ route('settings.general') }}" class="submenu-item {{ request()->routeIs('settings.general') ? 'active' : '' }}">General</a></li>
-                    <li><a href="{{ route('settings.integrations') }}" class="submenu-item {{ request()->routeIs('settings.integrations') ? 'active' : '' }}">Integrations</a></li>
-                    <li><a href="{{ route('settings.sms-gateway') }}" class="submenu-item {{ request()->routeIs('settings.sms-gateway') ? 'active' : '' }}">SMS Gateway</a></li>
-                    <li><a href="{{ route('settings.email-notifications') }}" class="submenu-item {{ request()->routeIs('settings.email-notifications') ? 'active' : '' }}">Email Notifications</a></li>
-                    <li><a href="{{ route('settings.backup-restore') }}" class="submenu-item {{ request()->routeIs('settings.backup-restore') ? 'active' : '' }}">Backup & Restore</a></li>
-                    <li><a href="{{ route('settings.password') }}" class="submenu-item {{ request()->routeIs('settings.password') ? 'active' : '' }}">Change Password</a></li>
+                    <li><a href="{{ route('settings.general') }}" class="submenu-item {{ request()->routeIs('settings.general') ? 'active' : '' }}"><i class="fas fa-sliders submenu-icon"></i><span>General</span></a></li>
+                    <li><a href="{{ route('settings.integrations') }}" class="submenu-item {{ request()->routeIs('settings.integrations') ? 'active' : '' }}"><i class="fas fa-plug submenu-icon"></i><span>Integrations</span></a></li>
+                    <li><a href="{{ route('settings.sms-gateway') }}" class="submenu-item {{ request()->routeIs('settings.sms-gateway') ? 'active' : '' }}"><i class="fas fa-comment-sms submenu-icon"></i><span>SMS Gateway</span></a></li>
+                    <li><a href="{{ route('settings.email-notifications') }}" class="submenu-item {{ request()->routeIs('settings.email-notifications') ? 'active' : '' }}"><i class="fas fa-envelope submenu-icon"></i><span>Email Notifications</span></a></li>
+                    <li><a href="{{ route('settings.notifications') }}" class="submenu-item {{ request()->routeIs('settings.notifications') ? 'active' : '' }}"><i class="fas fa-bell submenu-icon"></i><span>Notification Preferences</span></a></li>
+                    <li><a href="{{ route('settings.backup-restore') }}" class="submenu-item {{ request()->routeIs('settings.backup-restore') ? 'active' : '' }}"><i class="fas fa-database submenu-icon"></i><span>Backup & Restore</span></a></li>
+                    <li><a href="{{ route('settings.password') }}" class="submenu-item {{ request()->routeIs('settings.password') ? 'active' : '' }}"><i class="fas fa-key submenu-icon"></i><span>Change Password</span></a></li>
                 </ul>
-            </div>
-            <div class="nav-item">
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <button type="submit" class="nav-link nav-link-button" data-tooltip="Logout"><span class="nav-icon"><i class="fas fa-arrow-right-from-bracket"></i></span><span class="nav-label">Logout</span></button>
-                </form>
             </div>
         </div>
     </nav>
-    <div class="sidebar-footer">
-        <div class="sidebar-user">
-            <div class="user-avatar">{{ $initials }}</div>
-            <div class="user-info">
-                <div class="logo-name">{{ $user?->name ?? 'Super Admin' }}</div>
-                <div class="user-role">{{ $user?->email ?? 'System Administrator' }}</div>
-            </div>
-        </div>
-    </div>
 </aside>

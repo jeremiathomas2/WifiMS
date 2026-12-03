@@ -7,18 +7,22 @@ use App\Models\Payment;
 use App\Models\Refund;
 use App\Models\Voucher;
 use App\Services\Mikrotik\HotspotService;
+use App\Services\Notifications\InAppNotificationService;
+use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use RuntimeException;
 
 class RefundController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $refunds = Refund::with(['payment.subscriber'])
             ->latest()
-            ->paginate(20);
+            ->paginate($this->perPage($request))
+            ->withQueryString();
 
         $stats = [
             'pending' => Refund::where('status', 'pending')->count(),
@@ -61,6 +65,15 @@ class RefundController extends Controller
         }
 
         Refund::create($request->validated());
+
+        app(InAppNotificationService::class)->notifyRoles(
+            'refund_requested',
+            'Refund request received',
+            Money::format($amount).' refund requested for '.($payment->subscriber?->name ?? 'a subscriber').'.',
+            route('billing.refunds'),
+            'warning',
+            auth()->id(),
+        );
 
         return redirect()
             ->route('billing.refunds')
@@ -124,6 +137,15 @@ class RefundController extends Controller
             app(HotspotService::class)->disable($subscriber);
         }
 
+        app(InAppNotificationService::class)->notifyRoles(
+            'refund_updated',
+            'Refund approved',
+            Money::format($refund->amount).' refund for '.($subscriber?->name ?? 'a subscriber').' was approved.',
+            route('billing.refunds'),
+            'success',
+            auth()->id(),
+        );
+
         return redirect()
             ->route('billing.refunds')
             ->with('status', 'Refund approved.');
@@ -132,6 +154,15 @@ class RefundController extends Controller
     public function reject(Refund $refund): RedirectResponse
     {
         $refund->update(['status' => 'rejected']);
+
+        app(InAppNotificationService::class)->notifyRoles(
+            'refund_updated',
+            'Refund rejected',
+            Money::format($refund->amount).' refund request was rejected.',
+            route('billing.refunds'),
+            'info',
+            auth()->id(),
+        );
 
         return redirect()
             ->route('billing.refunds')

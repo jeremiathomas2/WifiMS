@@ -8,6 +8,8 @@ use App\Models\Payment;
 use App\Models\PaymentMethod;
 use App\Models\Subscriber;
 use App\Models\Subscription;
+use App\Services\Notifications\InAppNotificationService;
+use App\Support\Money;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -66,7 +68,9 @@ class PaymentService
      */
     public function complete(Payment $payment): Subscription
     {
-        $subscription = DB::transaction(function () use ($payment): Subscription {
+        $completedNow = false;
+
+        $subscription = DB::transaction(function () use ($payment, &$completedNow): Subscription {
             /** @var Payment|null $locked */
             $locked = Payment::query()
                 ->whereKey($payment->id)
@@ -85,6 +89,8 @@ class PaymentService
             if (!$locked->claimForProcessing()) {
                 throw new \RuntimeException('Payment was already processed by another request.');
             }
+
+            $completedNow = true;
 
             $subscriber = $locked->subscriber;
 
@@ -139,6 +145,16 @@ class PaymentService
         // payments:reconcile sweep recovers payments whose jobs were never
         // enqueued (e.g. worker down at commit time).
         $payment->refresh();
+
+        if ($completedNow) {
+            app(InAppNotificationService::class)->notifyRoles(
+                'payment_received',
+                'Payment received',
+                Money::format($payment->amount).' from '.($payment->subscriber?->name ?? 'a subscriber').' via '.($payment->method_name ?? 'payment gateway').'.',
+                route('billing.payments', ['search' => $payment->reference]),
+                'success',
+            );
+        }
 
         dispatch(new SendReceiptEmail($payment->id));
 

@@ -36,7 +36,7 @@ class BackupDatabase extends Command
             mkdir($path, 0755, true);
         }
 
-        $dump = config('database.backup_binary', 'mysqldump');
+        $dump = config('database.backup_binary') ?: 'mysqldump';
 
         $command = array_filter([
             $dump,

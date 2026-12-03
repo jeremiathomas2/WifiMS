@@ -13,10 +13,10 @@
 
 <div class="stats-grid">
     <div class="stat-card blue">
-        <div class="stat-icon blue"><i class="fas fa-clock"></i></div>
-        <div class="stat-label">Avg Session Duration</div>
-        <div class="stat-value">{{ $stats['avg_session_minutes'] }}h</div>
-        <div class="stat-change">Estimated from plans</div>
+        <div class="stat-icon blue"><i class="fas fa-id-card"></i></div>
+        <div class="stat-label">Active Subscriptions</div>
+        <div class="stat-value">{{ number_format($stats['active_subscriptions']) }}</div>
+        <div class="stat-change">Currently valid plans</div>
     </div>
     <div class="stat-card green">
         <div class="stat-icon green"><i class="fas fa-redo"></i></div>
@@ -28,11 +28,11 @@
         <div class="stat-icon purple"><i class="fas fa-user-plus"></i></div>
         <div class="stat-label">New Users Today</div>
         <div class="stat-value">{{ $stats['new_users_today'] }}</div>
-        <div class="stat-change">Signups today</div>
+        <div class="stat-change">{{ $stats['success_rate'] }}% payment success rate (30d)</div>
     </div>
     <div class="stat-card yellow">
         <div class="stat-icon yellow"><i class="fas fa-bolt"></i></div>
-        <div class="stat-label">Peak Hour</div>
+        <div class="stat-label">Peak Payment Hour</div>
         <div class="stat-value">{{ $stats['peak_hour'] }}</div>
         <div class="stat-change">Last 30 days</div>
     </div>
@@ -51,9 +51,9 @@
     </div>
     <div class="chart-group">
         @php
-            $max = max(1, max($last7->max('signups'), $last7->max('payments')));
+            $max = max(1, $chart->max('signups'), $chart->max('payments'));
         @endphp
-        @foreach ($last7 as $index => $row)
+        @foreach ($chart as $index => $row)
             <div class="chart-col" title="{{ $row['label'] }} — {{ $row['signups'] }} signups, {{ $row['payments'] }} payments">
                 <div class="chart-values" style="display:flex;gap:4px;width:100%;max-width:56px;">
                     <div class="chart-value" style="flex:1;text-align:center;">{{ $row['signups'] }}</div>

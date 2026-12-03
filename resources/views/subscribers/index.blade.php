@@ -59,7 +59,7 @@
     </form>
     <div class="table-wrapper" style="border:none;">
         <table>
-            <thead><tr><th>User</th><th>Phone</th><th>Plan</th><th>Expiry</th><th>Branch</th><th>Status</th><th>Speed Cap</th><th></th></tr></thead>
+            <thead><tr><th>User</th><th>Phone</th><th>Plan</th><th>Expiry</th><th>Branch</th><th>Status</th><th>Speed Cap</th><th class="text-right">Actions</th></tr></thead>
             <tbody>
                 @forelse ($subscribers as $subscriber)
                     @php
@@ -80,28 +80,28 @@
                         <td>{{ $subscriber->speed_limit_mbps !== null ? number_format((float) $subscriber->speed_limit_mbps, 2).' Mbps' : '—' }}</td>
                         <td>
                             @if (auth()->user()->isAdmin())
-                                <div class="flex gap-4" style="gap:4px;">
+                                <x-table-actions :label="'Actions for '.$subscriber->name">
                                     @if ($subscriber->status === 'blocked')
                                         <form method="POST" action="{{ route('subscribers.unblock', $subscriber) }}">
                                             @csrf
-                                            <button type="submit" class="btn btn-secondary btn-sm" title="Unblock"><i class="fas fa-unlock"></i></button>
+                                            <button type="submit" class="btn btn-secondary btn-sm"><i class="fas fa-unlock"></i> Unblock</button>
                                         </form>
                                     @else
-                                        <form method="POST" action="{{ route('subscribers.block', $subscriber) }}" onsubmit="return confirm('Block {{ $subscriber->name }} and kick live sessions?');">
+                                        <form method="POST" action="{{ route('subscribers.block', $subscriber) }}" data-confirm="Block {{ $subscriber->name }} and kick live sessions?" data-confirm-title="Block subscriber" data-confirm-ok="Block" data-confirm-danger>
                                             @csrf
-                                            <button type="submit" class="btn btn-secondary btn-sm" title="Block"><i class="fas fa-ban"></i></button>
+                                            <button type="submit" class="btn btn-secondary btn-sm"><i class="fas fa-ban"></i> Block subscriber</button>
                                         </form>
                                     @endif
-                                    <form method="POST" action="{{ route('subscribers.kick', $subscriber) }}" onsubmit="return confirm('Kick live sessions for {{ $subscriber->name }}?');">
+                                    <form method="POST" action="{{ route('subscribers.kick', $subscriber) }}" data-confirm="Kick live sessions for {{ $subscriber->name }}?" data-confirm-title="Kick sessions" data-confirm-ok="Kick sessions">
                                         @csrf
-                                        <button type="submit" class="btn btn-secondary btn-sm" title="Kick sessions"><i class="fas fa-user-slash"></i></button>
+                                        <button type="submit" class="btn btn-secondary btn-sm"><i class="fas fa-user-slash"></i> Kick sessions</button>
                                     </form>
-                                    <form method="POST" action="{{ route('subscribers.destroy', $subscriber) }}" onsubmit="return confirm('Delete {{ $subscriber->name }}?');">
+                                    <form method="POST" action="{{ route('subscribers.destroy', $subscriber) }}" data-confirm="Delete {{ $subscriber->name }}?" data-confirm-title="Delete subscriber" data-confirm-ok="Delete" data-confirm-danger>
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>
+                                        <button type="submit" class="btn btn-danger btn-sm"><i class="fas fa-trash"></i> Delete subscriber</button>
                                     </form>
-                                </div>
+                                </x-table-actions>
                             @endif
                         </td>
                     </tr>
@@ -111,6 +111,6 @@
             </tbody>
         </table>
     </div>
-    <div style="padding:12px 20px;">{{ $subscribers->links() }}</div>
+    {{ $subscribers->links() }}
 </div>
 @endsection

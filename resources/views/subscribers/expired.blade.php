@@ -29,7 +29,12 @@
                         <td>{{ $subscriber->branch?->name ?? '—' }}</td>
                         <td>{{ $subscription?->package?->name ?? '—' }}</td>
                         <td>{{ $subscription?->expires_at?->format('M d H:i') ?? '—' }}</td>
-                        <td><a class="btn btn-primary btn-sm" href="{{ route('billing.payments') }}">Renew</a></td>
+                        <td>
+                            <x-table-actions :label="'Actions for '.$subscriber->name">
+                                <a class="btn btn-primary btn-sm" href="{{ route('billing.payments') }}"><i class="fas fa-rotate-right"></i> Renew subscription</a>
+                                <a class="btn btn-secondary btn-sm" href="{{ route('subscribers.index', ['search' => $subscriber->phone]) }}"><i class="fas fa-user"></i> View subscriber</a>
+                            </x-table-actions>
+                        </td>
                     </tr>
                 @empty
                     <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:24px;">No expired subscribers.</td></tr>
@@ -37,6 +42,6 @@
             </tbody>
         </table>
     </div>
-    <div style="padding:12px 20px;">{{ $subscribers->links() }}</div>
+    {{ $subscribers->links() }}
 </div>
 @endsection

@@ -4,9 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Connected - {{ $company }}</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <link href="{{ asset('assets/css/fredoka.css') }}?v={{ filemtime(public_path('assets/css/fredoka.css')) }}" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
     <style>
         :root {
@@ -26,7 +24,7 @@
         }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
-            font-family: 'Inter', sans-serif;
+            font-family: 'Fredoka', sans-serif;
             background: var(--neu-bg);
             color: var(--text-primary);
             font-size: 14px;
@@ -63,7 +61,7 @@
         }
         .ok-detail .lbl { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .6px; }
         .ok-detail .val { font-size: 14px; font-weight: 700; }
-        .ok-detail .val.mono { font-family: 'JetBrains Mono', monospace; letter-spacing: 1px; color: var(--brand-secondary); font-weight: 600; }
+        .ok-detail .val.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 1px; color: var(--brand-secondary); font-weight: 600; }
         .ok-pin-box {
             margin-top: 18px; padding: 16px; border-radius: 14px; text-align: center;
             background: linear-gradient(135deg, rgba(59, 130, 246, .14), rgba(6, 182, 212, .08));
@@ -72,7 +70,7 @@
         }
         .ok-pin-box .lbl { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 6px; }
         .ok-pin-box .pin {
-            font-family: 'JetBrains Mono', monospace; font-size: 24px; font-weight: 600; letter-spacing: 3px; color: var(--text-primary);
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 24px; font-weight: 600; letter-spacing: 3px; color: var(--text-primary);
             user-select: all;
         }
         .ok-note {

@@ -18,7 +18,7 @@ class SubscriberController extends Controller
         $subscribers = $this->query($request)
             ->with(['branch', 'subscriptions'])
             ->latest()
-            ->paginate(20)
+            ->paginate($this->perPage($request))
             ->withQueryString();
 
         $branches = Branch::orderBy('name')->get();
@@ -42,7 +42,7 @@ class SubscriberController extends Controller
             ->whereHas('subscriptions', fn ($q) => $q->where('status', 'active')->where('expires_at', '>', now()))
             ->with(['branch', 'subscriptions'])
             ->latest()
-            ->paginate(20)
+            ->paginate($this->perPage($request))
             ->withQueryString();
 
         return view('subscribers.active', compact('subscribers'));
@@ -54,7 +54,7 @@ class SubscriberController extends Controller
             ->whereDoesntHave('subscriptions', fn ($q) => $q->where('status', 'active')->where('expires_at', '>', now()))
             ->with(['branch', 'subscriptions'])
             ->latest()
-            ->paginate(20)
+            ->paginate($this->perPage($request))
             ->withQueryString();
 
         return view('subscribers.expired', compact('subscribers'));

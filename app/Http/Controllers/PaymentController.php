@@ -25,7 +25,7 @@ class PaymentController extends Controller
                 ->where('reference', 'like', "%{$request->string('search')}%")
                 ->orWhereHas('subscriber', fn ($sq) => $sq->where('name', 'like', "%{$request->string('search')}%")))
             ->latest()
-            ->paginate(20)
+            ->paginate($this->perPage($request))
             ->withQueryString();
 
         $stats = [
@@ -40,6 +40,51 @@ class PaymentController extends Controller
         $methods = PaymentMethod::where('is_active', true)->get();
 
         return view('billing.payments', compact('payments', 'stats', 'methods'));
+    }
+
+    public function mobileMoney(): View
+    {
+        $methods = PaymentMethod::query()
+            ->whereNotIn('code', ['cash', 'voucher'])
+            ->orderBy('name')
+            ->get();
+
+        $methodIds = $methods->pluck('id');
+
+        $aggregates = Payment::query()
+            ->whereIn('method_id', $methodIds)
+            ->selectRaw("method_id,
+                COUNT(*) as total_transactions,
+                COALESCE(SUM(CASE WHEN status = ? THEN amount ELSE 0 END), 0) as revenue,
+                SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as pending_count,
+                SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as failed_count,
+                MAX(paid_at) as last_paid_at", [
+                Payment::STATUS_SUCCESS,
+                Payment::STATUS_PENDING,
+                Payment::STATUS_FAILED,
+            ])
+            ->groupBy('method_id')
+            ->get()
+            ->keyBy('method_id');
+
+        $stats = [
+            'channels' => $methods->where('is_active', true)->count(),
+            'collected_today' => (float) Payment::query()
+                ->whereIn('method_id', $methodIds)
+                ->where('status', Payment::STATUS_SUCCESS)
+                ->where('paid_at', '>=', now()->startOfDay())
+                ->sum('amount'),
+            'pending' => (int) $aggregates->sum(fn ($row) => (int) $row->pending_count),
+            'failed' => (int) $aggregates->sum(fn ($row) => (int) $row->failed_count),
+        ];
+
+        $recentPayments = Payment::with(['subscriber', 'method'])
+            ->whereIn('method_id', $methodIds)
+            ->latest()
+            ->limit(15)
+            ->get();
+
+        return view('billing.mobile-money', compact('methods', 'aggregates', 'stats', 'recentPayments'));
     }
 
     public function store(PaymentRequest $request): RedirectResponse

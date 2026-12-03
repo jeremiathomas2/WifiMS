@@ -165,7 +165,8 @@
 
 @push('scripts')
 <script>
-document.addEventListener('DOMContentLoaded', function () {
+(function () {
+function init() {
     var tabs = document.querySelectorAll('.tab-btn');
     tabs.forEach(function (tab) {
         tab.addEventListener('click', function () {
@@ -176,6 +177,12 @@ document.addEventListener('DOMContentLoaded', function () {
             if (panel) panel.style.display = '';
         });
     });
-});
+}
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+} else {
+    init();
+}
+}());
 </script>
 @endpush

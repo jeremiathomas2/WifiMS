@@ -163,21 +163,21 @@
                             @endif
                         </td>
                         <td>
-                            <div class="flex gap-8" style="justify-content:flex-end;">
-                                <button type="button" class="btn btn-secondary btn-sm" onclick="copyPin(this, '{{ $voucher->pin }}')" title="Copy PIN"><i class="fas fa-copy"></i></button>
+                            <x-table-actions :label="'Actions for voucher '.$voucher->pin">
+                                <button type="button" class="btn btn-secondary btn-sm" onclick="copyPin(this, '{{ $voucher->pin }}')"><i class="fas fa-copy"></i> Copy PIN</button>
                                 @if (auth()->user()->isAdmin() && $voucher->status === 'unused')
-                                    <form method="POST" action="{{ route('billing.vouchers.revoke', $voucher) }}" onsubmit="return confirm('Revoke {{ $voucher->pin }}?');">
+                                    <form method="POST" action="{{ route('billing.vouchers.revoke', $voucher) }}" data-confirm="Revoke voucher {{ $voucher->pin }}?" data-confirm-title="Revoke voucher" data-confirm-ok="Revoke" data-confirm-danger>
                                         @csrf
-                                        <button type="submit" class="btn btn-danger btn-sm" title="Revoke"><i class="fas fa-ban"></i></button>
+                                        <button type="submit" class="btn btn-danger btn-sm"><i class="fas fa-ban"></i> Revoke voucher</button>
                                     </form>
                                 @endif
                                 @if (auth()->user()->isAdmin() && $voucher->status === 'revoked')
                                     <form method="POST" action="{{ route('billing.vouchers.restore', $voucher) }}">
                                         @csrf
-                                        <button type="submit" class="btn btn-secondary btn-sm" title="Restore to unused"><i class="fas fa-rotate-left"></i></button>
+                                        <button type="submit" class="btn btn-secondary btn-sm"><i class="fas fa-rotate-left"></i> Restore to unused</button>
                                     </form>
                                 @endif
-                            </div>
+                            </x-table-actions>
                         </td>
                     </tr>
                 @empty
@@ -186,7 +186,7 @@
             </tbody>
         </table>
     </div>
-    <div style="padding:12px 20px;">{{ $vouchers->links() }}</div>
+    {{ $vouchers->links() }}
 </div>
 
 @auth

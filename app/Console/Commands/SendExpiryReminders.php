@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Mail\ExpiryReminder;
 use App\Models\Setting;
 use App\Models\Subscriber;
+use App\Services\Notifications\InAppNotificationService;
 use App\Services\Notifications\SmsService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
@@ -23,9 +24,7 @@ class SendExpiryReminders extends Command
         $emailEnabled = (int) Setting::get('email.expiry_reminders_enabled', 0) === 1;
 
         if (! $smsEnabled && ! $emailEnabled) {
-            $this->info('Reminders are disabled in settings.');
-
-            return self::SUCCESS;
+            $this->line('SMS and email reminders are disabled; checking in-app expiry alerts only.');
         }
 
         $reminders = Subscriber::query()
@@ -58,6 +57,16 @@ class SendExpiryReminders extends Command
             }
 
             $count++;
+        }
+
+        if ($count > 0) {
+            app(InAppNotificationService::class)->notifyRoles(
+                'expiry_alert',
+                'Subscriptions expiring soon',
+                "{$count} subscriber(s) have a subscription expiring within {$hours} hour(s).",
+                route('subscribers.active'),
+                'warning',
+            );
         }
 
         $this->info("Sent reminders to {$count} subscriber(s).");

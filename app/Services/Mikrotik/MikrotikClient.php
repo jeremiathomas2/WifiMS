@@ -223,6 +223,46 @@ class MikrotikClient
         return array_map(fn ($sentence) => $this->attributes($sentence), $this->command('/interface/wireless/registration-table/print'));
     }
 
+    /**
+     * @return array<int, array<string, string>>
+     */
+    public function getWirelessInterfaces(): array
+    {
+        return array_map(fn ($sentence) => $this->attributes($sentence), $this->command('/interface/wireless/print'));
+    }
+
+    /**
+     * @return array<int, array<string, string>>
+     */
+    public function getFirewallFilterRules(): array
+    {
+        return array_map(fn ($sentence) => $this->attributes($sentence), $this->command('/ip/firewall/filter/print'));
+    }
+
+    /**
+     * @return array<int, array<string, string>>
+     */
+    public function getSimpleQueues(): array
+    {
+        return array_map(fn ($sentence) => $this->attributes($sentence), $this->command('/queue/simple/print'));
+    }
+
+    /**
+     * @return array<int, array<string, string>>
+     */
+    public function getPppoeActiveSessions(): array
+    {
+        return array_map(fn ($sentence) => $this->attributes($sentence), $this->command('/ppp/active/print'));
+    }
+
+    /**
+     * @return array<int, array<string, string>>
+     */
+    public function getWalledGardenEntries(): array
+    {
+        return array_map(fn ($sentence) => $this->attributes($sentence), $this->command('/ip/hotspot/walled-garden/print'));
+    }
+
     public function addHotspotUser(
         string $name,
         string $password,

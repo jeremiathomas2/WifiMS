@@ -180,6 +180,9 @@ return [
 
     ],
 
-    'backup_binary' => env('DB_BACKUP_BINARY', 'mysqldump'),
+    // Full path to mysqldump for database backups. When empty the app
+    // auto-detects a common install (Laragon, XAMPP, WAMP, MySQL server)
+    // before falling back to the command name on the PATH.
+    'backup_binary' => env('DB_BACKUP_BINARY'),
 
 ];

@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AccessPoint;
+use App\Models\Package;
 use App\Models\Router;
+use App\Models\Setting;
 use App\Services\Mikrotik\MikrotikClient;
 use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
@@ -46,6 +49,58 @@ class NetworkMonitorController extends Controller
         $data = $this->live(fn () => $this->client->getWirelessRegistrations());
 
         return view('wireless.signal-monitor', $data);
+    }
+
+    public function firewall(): View
+    {
+        return view('network.firewall', $this->live(fn () => $this->client->getFirewallFilterRules()));
+    }
+
+    public function queues(): View
+    {
+        return view('network.queues', $this->live(fn () => $this->client->getSimpleQueues()));
+    }
+
+    public function pppoe(): View
+    {
+        return view('network.pppoe', $this->live(fn () => $this->client->getPppoeActiveSessions()));
+    }
+
+    public function walledGarden(): View
+    {
+        return view('network.walled-garden', $this->live(fn () => $this->client->getWalledGardenEntries()));
+    }
+
+    public function wirelessInterfaces(): View
+    {
+        return view('wireless.ssid-management', $this->live(fn () => $this->client->getWirelessInterfaces()));
+    }
+
+    public function accessPoints(): View
+    {
+        $accessPoints = AccessPoint::with('router.branch')->orderBy('name')->get();
+
+        $stats = [
+            'total' => $accessPoints->count(),
+            'online' => $accessPoints->where('status', 'online')->count(),
+            'offline' => $accessPoints->where('status', 'offline')->count(),
+            'clients' => (int) $accessPoints->sum('clients_count'),
+        ];
+
+        return view('wireless.access-points', compact('accessPoints', 'stats'));
+    }
+
+    public function loginPage(): View
+    {
+        $packages = Package::query()->where('is_active', true)->orderBy('price')->get();
+
+        return view('network.login-page', [
+            'company' => (string) Setting::get('company.name', 'OnLink Net'),
+            'city' => (string) Setting::get('company.city', ''),
+            'packages' => $packages,
+            'portalUrl' => route('portal.index'),
+            'settingsUrl' => route('settings.general'),
+        ]);
     }
 
     /**
